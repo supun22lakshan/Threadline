@@ -41,7 +41,7 @@ export class CartService {
     if (!variant || variant.stock < 1 || !Number.isInteger(quantity) || quantity < 1) return;
     const cartKey = `${product._id}:${variant.sku}`;
     const existing = this.snapshot.find((item) => item.cartKey === cartKey);
-    const already = existing?.quantity ?? 0;
+    const already = this.snapshot.filter((item) => item.variantSku === variant.sku).reduce((sum, item) => sum + item.quantity, 0);
     const available = Math.max(0, variant.stock - already);
     if (available < 1) return;
     const items = [...this.snapshot];
@@ -65,10 +65,12 @@ export class CartService {
         !Number.isInteger(quantity) || quantity < 1) return;
 
     const variant = product.variants?.find((item) => item.size === size && item.color.code === customization.color.code);
+    if (product.variants?.length && !variant) return;
     const maxStock = variant?.stock ?? product.stock;
     const matchingVariantQty = this.snapshot.reduce((sum, item) =>
-      item.productId === product._id && item.size === size &&
-      (item.customization?.color.code ?? '') === customization.color.code ? sum + item.quantity : sum, 0);
+      variant ? (item.variantSku === variant.sku ? sum + item.quantity : sum) :
+        (item.productId === product._id && item.size === size &&
+          (item.customization?.color.code ?? item.variantColor?.code ?? '') === customization.color.code ? sum + item.quantity : sum), 0);
     const available = Math.max(0, maxStock - matchingVariantQty);
     if (available < 1) return;
 
@@ -82,6 +84,7 @@ export class CartService {
       items.push({
         productId: product._id, cartKey, title: product.title, price: product.price,
         quantity: amount, size, imageUrl: product.imageUrl, maxStock,
+        variantSku: variant?.sku,
         customization: { ...customization },
       });
     }
@@ -93,9 +96,12 @@ export class CartService {
     const target = this.snapshot.find((item) => cartKey ? item.cartKey === cartKey : item.productId === productId && item.size === size);
     if (!target) return;
     const otherQuantity = this.snapshot.reduce((sum, item) =>
-      item.productId === productId && item.cartKey !== target.cartKey &&
-      item.size === size &&
-      (item.customization?.color.code ?? '') === (target.customization?.color.code ?? '') ? sum + item.quantity : sum, 0);
+      item.cartKey !== target.cartKey && (
+        target.variantSku ? item.variantSku === target.variantSku :
+        item.productId === productId && item.size === size &&
+        (item.customization?.color.code ?? item.variantColor?.code ?? '') ===
+          (target.customization?.color.code ?? target.variantColor?.code ?? '')
+      ) ? sum + item.quantity : sum, 0);
     const maxQuantity = Math.max(0, target.maxStock - otherQuantity);
     if (maxQuantity < 1) return;
     this.publish(this.snapshot.map((item) => item.cartKey === target.cartKey
