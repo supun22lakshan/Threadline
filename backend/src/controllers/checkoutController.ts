@@ -14,6 +14,8 @@ interface QuoteItemInput {
   quantity: number;
   size: string;
   colorCode?: string;
+  color?: { name: string; hex: string; code: string };
+  notes?: string;
   variantSku?: string;
   designAssetId?: string;
   placement?: 'front' | 'back';
@@ -34,6 +36,10 @@ export async function quoteCart(req: AuthRequest, res: Response): Promise<void> 
       Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= 100 &&
       typeof item.size === 'string' && item.size.trim().length > 0 && item.size.length <= 12 &&
       (item.designAssetId === undefined || mongoose.isValidObjectId(item.designAssetId)) &&
+      (item.color === undefined || (typeof item.color.name === 'string' && item.color.name.length <= 40 &&
+        typeof item.color.code === 'string' && item.color.code.length <= 40 &&
+        typeof item.color.hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(item.color.hex))) &&
+      (item.notes === undefined || (typeof item.notes === 'string' && item.notes.length <= 500)) &&
       (item.placement === undefined || item.placement === 'front' || item.placement === 'back'));
     if (!validItems) {
       res.status(400).json({ message: 'One or more cart items are invalid' });
@@ -59,6 +65,7 @@ export async function quoteCart(req: AuthRequest, res: Response): Promise<void> 
       }
 
       let variantSku: string | undefined;
+      let selectedColor = item.color;
       let availableStock = product.stock;
       if (product.variants?.length) {
         const variant = product.variants.find((candidate) =>
@@ -70,6 +77,7 @@ export async function quoteCart(req: AuthRequest, res: Response): Promise<void> 
           return;
         }
         variantSku = variant.sku;
+        selectedColor = variant.color;
         availableStock = variant.stock;
       }
 
@@ -91,7 +99,7 @@ export async function quoteCart(req: AuthRequest, res: Response): Promise<void> 
           res.status(400).json({ message: `${product.title} is not enabled for custom artwork` });
           return;
         }
-        if (!item.colorCode || !item.placement) {
+        if (!item.colorCode || !item.placement || !selectedColor || selectedColor.code !== item.colorCode) {
           res.status(400).json({ message: 'Custom artwork requires a color and placement' });
           return;
         }
@@ -112,8 +120,10 @@ export async function quoteCart(req: AuthRequest, res: Response): Promise<void> 
         quantity: item.quantity,
         size: item.size,
         colorCode: item.colorCode ?? null,
+        color: selectedColor ?? null,
         designAssetId: item.designAssetId ?? null,
         placement: item.placement ?? null,
+        notes: item.notes?.trim().slice(0, 500) ?? null,
         variantSku: variantSku ?? null,
       });
     }
