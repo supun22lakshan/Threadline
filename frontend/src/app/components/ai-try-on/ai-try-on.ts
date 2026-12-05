@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -75,7 +76,13 @@ export class AiTryOn implements OnInit {
     this.result.set(null);
     this.tryOnApi.preview(this.photoUrl()!, garment.imageUrl, garment.title).subscribe({
       next: (result) => { this.result.set(result); this.loading.set(false); },
-      error: () => { this.error.set('Preview failed. Your photo was not stored by ThreadLine. Please try again.'); this.loading.set(false); },
+      error: (error: HttpErrorResponse) => {
+        const providerMessage = error.error?.message;
+        this.error.set(typeof providerMessage === 'string'
+          ? providerMessage
+          : 'The virtual try-on service is unavailable right now. Your photo was not stored by ThreadLine. Please try again later.');
+        this.loading.set(false);
+      },
     });
   }
 
