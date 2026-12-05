@@ -23,10 +23,16 @@
       @if ((cartItems$ | async)?.length === 0) {
         <p class="cart-empty">Your bag is currently empty.</p>
       } @else {
-        @for (item of cartItems$ | async; track item.productId + item.size) {
+        @for (item of cartItems$ | async; track item.cartKey ?? (item.productId + item.size)) {
           <div class="checkout-summary-item">
-            <span>{{ item.title }} ({{ item.size }}) × {{ item.quantity }}</span>
-            <span>Rs {{ item.price * item.quantity | number }}</span>
+            <span>
+              {{ item.title }} ({{ item.size }}) × {{ item.quantity }}
+              @if (item.customization; as custom) {
+                <small class="checkout-custom-meta"> · {{ custom.color.name }} / {{ custom.placement | titlecase }}</small>
+                @if (custom.customFee > 0) { <small class="checkout-custom-meta"> · Artwork fee Rs {{ custom.customFee | number }} each</small> }
+              }
+            </span>
+            <span>Rs {{ (item.price + (item.customization?.customFee ?? 0)) * item.quantity | number }}</span>
           </div>
         }
       }
