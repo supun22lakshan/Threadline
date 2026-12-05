@@ -16,7 +16,7 @@ async function seedAdmin(): Promise<void> {
 
     await connectDatabase();
 
-    const existingUser = await User.findOne({ email }).select('_id role');
+    const existingUser = await User.findOne({ email: adminEmail }).select('_id role');
     if (existingUser) {
       if (existingUser.role !== 'admin') {
         throw new Error('ADMIN_EMAIL is already used by a non-admin account. Choose a dedicated admin email.');
