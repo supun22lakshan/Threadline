@@ -38,6 +38,10 @@ export class AiTryOn implements OnInit {
     });
   }
 
+  chooseProduct(productId: string): void {
+    this.selectedProduct.set(this.products().find((product) => product._id === productId) ?? null);
+  }
+
   choosePhoto(event: Event): void {
     this.error.set('');
     this.result.set(null);
