@@ -33,6 +33,7 @@
         {{ loading() ? 'Preparing preview…' : 'Preview this outfit' }}
       </button>
       @if (error()) { <p class="tryon-error" role="alert">{{ error() }}</p> }
+      @if (!isSignedIn) { <a routerLink="/login" class="tryon-signin">Sign in to use outfit preview</a> }
       <p class="tryon-privacy">ThreadLine does not permanently store your uploaded try-on photo. Avoid uploading sensitive or private images.</p>
     </div>
 
@@ -53,6 +54,7 @@
             <figure><img [src]="selectedProduct()?.imageUrl" [alt]="selectedProduct()?.title ?? 'Selected garment'"/><figcaption>Selected garment</figcaption></figure>
           </div>
           <span class="tryon-mode">DEMO SIMULATION</span>
+          <button type="button" class="tryon-secondary" (click)="downloadPreview()">Download demo style board</button>
         }
         <p class="tryon-result-note">{{ preview.message }}</p>
         <button type="button" class="tryon-secondary" (click)="reset()">Reset preview</button>
