@@ -4,6 +4,7 @@ import { env } from './config/env';
 import productRoutes from './routes/productRoutes';
 import authRoutes from './routes/authRoutes';
 import loyaltyRoutes from './routes/loyaltyRoutes';
+import customArtworkRoutes from './routes/customArtworkRoutes';
 
 const app = express();
 
@@ -26,6 +27,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/loyalty', loyaltyRoutes);
+app.use('/api/custom-artwork', customArtworkRoutes);
 
 // Payment integration is intentionally unavailable until merchant setup is completed.
 app.use('/api/payments', (_req, res) => {
