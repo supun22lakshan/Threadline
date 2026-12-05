@@ -1,0 +1,58 @@
+<section class="product-detail-page">
+  @if (loading()) { <p role="status">Loading product…</p> }
+  @else if (error()) { <p role="alert">{{ error() }} <a routerLink="/">Return to the collection</a></p> }
+  @else if (product(); as item) {
+    <a routerLink="/" class="product-detail-back">← Back to collection</a>
+    <div class="product-detail-layout">
+      <div class="product-gallery">
+        <div class="product-gallery-main">
+          @if (currentImage(); as image) { <img [src]="image.url" [alt]="image.alt"/> }
+        </div>
+        @if (gallery().length > 1) {
+          <div class="product-gallery-thumbs">
+            @for (image of gallery(); track image.url; let i = $index) {
+              <button type="button" [class.product-gallery-thumb--active]="selectedImageIndex() === i" (click)="selectedImageIndex.set(i)">
+                <img [src]="image.url" [alt]="image.alt"/>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="product-detail-info">
+        <p class="product-detail-kicker">{{ item.category }} · {{ item.material || 'Considered essentials' }}</p>
+        <h1>{{ item.title }}</h1>
+        <p class="product-detail-price">Rs {{ item.price | number }}</p>
+        <p class="product-detail-description">{{ item.description }}</p>
+        @if (item.fit) { <p class="product-detail-meta">Fit: {{ item.fit | titlecase }}</p> }
+
+        @if (colors().length) {
+          <div class="product-detail-field">
+            <span>Color · {{ selectedColor()?.name }}</span>
+            <div class="product-detail-colors">
+              @for (color of colors(); track color.code) {
+                <button type="button" [style.background]="color.hex" [class.product-detail-color--active]="selectedColorCode() === color.code"
+                  [attr.aria-label]="color.name" [title]="color.name" (click)="selectColor(color)"></button>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="product-detail-field">
+          <span>Size</span>
+          <div class="product-detail-sizes">
+            @for (size of sizes(); track size) {
+              <button type="button" [class.product-detail-size--active]="selectedSize() === size" (click)="selectedSize.set(size)">{{ size }}</button>
+            }
+          </div>
+          <small>Choose the size that feels right. Check garment measurements before ordering.</small>
+        </div>
+
+        <p class="product-detail-stock">{{ item.stock > 0 ? 'Available · ' + item.stock + ' units in total stock' : 'Currently unavailable' }}</p>
+        <button type="button" class="product-detail-add" [disabled]="item.stock < 1 || !selectedSize()" (click)="addToBag()">Add to bag</button>
+        @if (added()) { <p class="product-detail-success" role="status">Added to your bag.</p> }
+        @if (item.isCustomizable) { <a routerLink="/custom-studio" class="product-detail-custom">Make it yours in Custom Studio →</a> }
+      </div>
+    </div>
+  }
+</section>
