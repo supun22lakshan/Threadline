@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   seed-products:
-    name: Seed sample products
+    name: Synchronize catalogue images
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -17,15 +17,14 @@ jobs:
       NODE_ENV: production
       CLIENT_URL: https://threadline-kappa-three.vercel.app
       MONGODB_URI: ${{ secrets.THREADLINE_MONGODB_URI }}
-      # The seed script only needs this placeholder to satisfy shared config validation.
-      # It is not used for authentication and is not a production application secret.
+      # Required by shared environment validation; never used for authentication here.
       JWT_SECRET: seed-only-placeholder-secret-for-db-seeding-workflow
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -40,7 +39,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
 
-          let uri = (process.env.MONGODB_URI || '').replace(/\s+/g, '');
+          let uri = (process.env.MONGODB_URI || '').replace(/\\s+/g, '');
           if (uri.startsWith('MONGODB_URI=')) {
             uri = uri.slice('MONGODB_URI='.length).trim();
           }
@@ -52,7 +51,7 @@ jobs:
             uri = uri.slice(1, -1).trim();
           }
 
-          if (!/^mongodb(?:\+srv)?:\/\//.test(uri)) {
+          if (!/^mongodb(?:\\+srv)?:\\/\\//.test(uri)) {
             console.error(
               'THREADLINE_MONGODB_URI must start with mongodb:// or mongodb+srv://. ' +
               'Check the GitHub Actions secret value; the secret itself is never printed.'
@@ -60,9 +59,9 @@ jobs:
             process.exit(1);
           }
 
-          fs.appendFileSync(process.env.GITHUB_ENV, `MONGODB_URI=${uri}\n`);
+          fs.appendFileSync(process.env.GITHUB_ENV, `MONGODB_URI=${uri}\\n`);
           console.log('MongoDB connection string format validated; value hidden.');
           NODE
 
-      - name: Insert missing sample products
+      - name: Synchronize sample product catalogue
         run: npm run seed
