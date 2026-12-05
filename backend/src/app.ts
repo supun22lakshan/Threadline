@@ -2,7 +2,6 @@ import express from 'express';
 import cors from 'cors';
 import { env } from './config/env';
 import productRoutes from './routes/productRoutes';
-import paymentRoutes from './routes/paymentRoutes';
 import authRoutes from './routes/authRoutes';
 
 const app = express();
@@ -25,7 +24,11 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
-app.use('/api/payments', paymentRoutes);
+
+// Payment integration is intentionally unavailable until merchant setup is completed.
+app.use('/api/payments', (_req, res) => {
+  res.status(503).json({ message: 'Payments are temporarily unavailable.' });
+});
 
 app.use((_req, res) => {
   res.status(404).json({ message: 'API route not found' });
