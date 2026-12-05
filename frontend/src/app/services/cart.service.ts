@@ -95,16 +95,18 @@ export class CartService {
     if (!Number.isInteger(quantity) || quantity < 1) return;
     const target = this.snapshot.find((item) => cartKey ? item.cartKey === cartKey : item.productId === productId && item.size === size);
     if (!target) return;
-    const otherQuantity = this.snapshot.reduce((sum, item) =>
-      item.cartKey !== target.cartKey && (
-        target.variantSku ? item.variantSku === target.variantSku :
-        item.productId === productId && item.size === size &&
-        (item.customization?.color.code ?? item.variantColor?.code ?? '') ===
-          (target.customization?.color.code ?? target.variantColor?.code ?? '')
-      ) ? sum + item.quantity : sum, 0);
+    const otherQuantity = this.snapshot.reduce((sum, item) => {
+      if (item === target) return sum;
+      const sameStock = target.variantSku
+        ? item.variantSku === target.variantSku
+        : item.productId === productId && item.size === size &&
+          (item.customization?.color.code ?? item.variantColor?.code ?? '') ===
+            (target.customization?.color.code ?? target.variantColor?.code ?? '');
+      return sameStock ? sum + item.quantity : sum;
+    }, 0);
     const maxQuantity = Math.max(0, target.maxStock - otherQuantity);
     if (maxQuantity < 1) return;
-    this.publish(this.snapshot.map((item) => item.cartKey === target.cartKey
+    this.publish(this.snapshot.map((item) => item === target
       ? { ...item, quantity: Math.min(quantity, maxQuantity) } : item));
   }
 
@@ -128,15 +130,17 @@ export class CartService {
       if (!raw) return [];
       const parsed: unknown = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed.filter((item): item is CartItem =>
-        !!item && typeof item.productId === 'string' &&
-        typeof item.size === 'string' && Number.isInteger(item.quantity) &&
-        item.quantity > 0 && Number.isFinite(item.price) && Number.isFinite(item.maxStock) &&
-        (!item.variantColor || (typeof item.variantColor.code === 'string' && /^#[0-9a-fA-F]{6}$/.test(item.variantColor.hex))) &&
-        (!item.customization || (typeof item.customization.color?.code === 'string' &&
-          Number.isFinite(item.customization.customFee) &&
-          ['front', 'back'].includes(item.customization.placement)))
-      );
+      return parsed
+        .filter((item): item is CartItem =>
+          !!item && typeof item.productId === 'string' &&
+          typeof item.size === 'string' && Number.isInteger(item.quantity) &&
+          item.quantity > 0 && Number.isFinite(item.price) && Number.isFinite(item.maxStock) &&
+          (!item.variantColor || (typeof item.variantColor.code === 'string' && /^#[0-9a-fA-F]{6}$/.test(item.variantColor.hex))) &&
+          (!item.customization || (typeof item.customization.color?.code === 'string' &&
+            Number.isFinite(item.customization.customFee) &&
+            ['front', 'back'].includes(item.customization.placement)))
+        )
+        .map((item) => ({ ...item, cartKey: item.cartKey ?? `${item.productId}:${item.size}:legacy` }));
     } catch { return []; }
   }
 }
