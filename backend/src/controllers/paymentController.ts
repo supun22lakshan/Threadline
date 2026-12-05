@@ -275,8 +275,9 @@ export async function paymentNotify(req: Request, res: Response): Promise<void> 
 /** Exposes only the payment state for the unguessable order reference. */
 export async function getPaymentStatus(req: Request, res: Response): Promise<void> {
   try {
-    const orderId = req.params.orderId;
-    if (!/^ORD-[A-F0-9]{24}$/i.test(orderId)) {
+    const rawOrderId = req.params.orderId;
+    const orderId = Array.isArray(rawOrderId) ? rawOrderId[0] : rawOrderId;
+    if (!orderId || !/^ORD-[A-F0-9]{24}$/i.test(orderId)) {
       res.status(400).json({ message: 'Invalid order reference' });
       return;
     }
