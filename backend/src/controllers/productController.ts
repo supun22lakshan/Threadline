@@ -67,7 +67,7 @@ function parseProductPayload(value: unknown): CreateProductDto | null {
     ...(images !== undefined ? { images: images as CreateProductDto['images'] } : {}),
     ...(typeof body['material'] === 'string' ? { material: body['material'].trim().slice(0, 100) } : {}),
     ...(fit !== undefined ? { fit: fit as CreateProductDto['fit'] } : {}),
-    ...(typeof body['isNew'] === 'boolean' ? { isNew: body['isNew'] } : {}),
+    ...(typeof body['isNewArrival'] === 'boolean' ? { isNewArrival: body['isNewArrival'] } : {}),
     ...(typeof body['isCustomizable'] === 'boolean' ? { isCustomizable: body['isCustomizable'] } : {}),
     ...(Array.isArray(body['tags']) && body['tags'].length <= 20 &&
       body['tags'].every((tag) => typeof tag === 'string')
@@ -88,7 +88,7 @@ export async function getProducts(req: Request, res: Response): Promise<void> {
     }
     if (req.query.customizable === 'true') filter.isCustomizable = true;
     if (req.query.featured === 'true') filter.isFeatured = true;
-    if (req.query.new === 'true') filter.isNew = true;
+    if (req.query.new === 'true') filter.isNewArrival = true;
     const minPrice = req.query.minPrice === undefined ? undefined : Number(req.query.minPrice);
     const maxPrice = req.query.maxPrice === undefined ? undefined : Number(req.query.maxPrice);
     if ((minPrice !== undefined && (!Number.isFinite(minPrice) || minPrice < 0)) ||
@@ -159,7 +159,7 @@ export async function updateProduct(req: Request, res: Response): Promise<void> 
       images: req.body?.images ?? product.images,
       material: req.body?.material ?? product.material,
       fit: req.body?.fit ?? product.fit,
-      isNew: req.body?.isNew ?? product.isNew,
+      isNewArrival: req.body?.isNewArrival ?? product.isNewArrival,
       isCustomizable: req.body?.isCustomizable ?? product.isCustomizable,
       tags: req.body?.tags ?? product.tags,
     });
