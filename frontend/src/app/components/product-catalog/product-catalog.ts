@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ProductService } from '../../services/product.service';
 import { CartService } from '../../services/cart.service';
+import { PRODUCT_CATEGORIES } from '../../core/models/product';
 import type { Product, ProductCategory } from '../../core/models/product';
 
 type SortOption = 'price-asc' | 'price-desc';
@@ -28,24 +29,17 @@ export class ProductCatalog implements OnInit {
   protected readonly activeTab = signal<CatalogTab>('all');
   protected readonly sortOption = signal<SortOption>('price-asc');
   protected readonly expandedCardId = signal<string | null>(null);
-
   protected categoryFilter: CategoryFilter = 'All';
   protected selectedSizes = new Map<string, string>();
 
   protected readonly displayedProducts = computed(() => {
     let list = [...this.products()];
-
-    if (this.activeTab() === 'new') {
-      list = list.filter((product) => product.isFeatured);
-    }
-
-    list.sort((a, b) =>
-      this.sortOption() === 'price-asc' ? a.price - b.price : b.price - a.price
-    );
+    if (this.activeTab() === 'new') list = list.filter((product) => product.isNew || product.isFeatured);
+    list.sort((a, b) => this.sortOption() === 'price-asc' ? a.price - b.price : b.price - a.price);
     return list;
   });
 
-  protected readonly categories: CategoryFilter[] = ['All', 'Men', 'Women', 'Accessories'];
+  protected readonly categories: CategoryFilter[] = ['All', ...PRODUCT_CATEGORIES];
 
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
@@ -55,9 +49,7 @@ export class ProductCatalog implements OnInit {
     });
   }
 
-  setTab(tab: CatalogTab): void {
-    this.activeTab.set(tab);
-  }
+  setTab(tab: CatalogTab): void { this.activeTab.set(tab); }
 
   scrollToCollection(): void {
     document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -67,9 +59,7 @@ export class ProductCatalog implements OnInit {
     const image = event.target as HTMLImageElement;
     if (image.dataset['fallbackApplied']) return;
     image.dataset['fallbackApplied'] = 'true';
-    image.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><rect width="600" height="800" fill="#e9e7df"/><path d="M180 500c50-110 190-110 240 0" fill="none" stroke="#9ba99b" stroke-width="8" stroke-linecap="round"/><circle cx="300" cy="310" r="70" fill="none" stroke="#9ba99b" stroke-width="8"/><text x="300" y="650" text-anchor="middle" fill="#526456" font-family="Georgia,serif" font-size="34">ThreadLine</text></svg>'
-    );
+    image.src = '/assets/images/threadline-garment-placeholder.svg';
   }
 
   onCategoryChange(): void {
@@ -103,9 +93,7 @@ export class ProductCatalog implements OnInit {
     return this.selectedSizes.get(product._id) ?? product.sizes[0] ?? '';
   }
 
-  setSelectedSize(productId: string, size: string): void {
-    this.selectedSizes.set(productId, size);
-  }
+  setSelectedSize(productId: string, size: string): void { this.selectedSizes.set(productId, size); }
 
   quickAdd(product: Product, event: Event): void {
     event.stopPropagation();
