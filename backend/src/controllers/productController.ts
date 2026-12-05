@@ -57,7 +57,7 @@ function parseProductPayload(value: unknown): CreateProductDto | null {
         !!color && typeof color['name'] === 'string' && typeof color['code'] === 'string' &&
         typeof color['hex'] === 'string' && /^#[0-9a-fA-F]{6}$/.test(color['hex']) &&
         (variantImages === undefined || (Array.isArray(variantImages) && variantImages.length <= 10 &&
-          variantImages.every((url) => isAllowedImageUrl(url)));
+          variantImages.every((url) => isAllowedImageUrl(url))));
     });
     if (!validVariants) return null;
     if (new Set(variants.map((variant: { sku: string }) => variant.sku)).size !== variants.length) return null;
