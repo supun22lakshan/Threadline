@@ -29,12 +29,22 @@ export class ProductCatalog implements OnInit {
   protected readonly activeTab = signal<CatalogTab>('all');
   protected readonly sortOption = signal<SortOption>('price-asc');
   protected readonly expandedCardId = signal<string | null>(null);
+  protected readonly minPrice = signal<number | null>(null);
+  protected readonly maxPrice = signal<number | null>(null);
+  protected readonly sizeFilter = signal('All');
+  protected readonly colorFilter = signal('All');
+  protected readonly customizableOnly = signal(false);
   protected categoryFilter: CategoryFilter = 'All';
   protected selectedSizes = new Map<string, string>();
 
   protected readonly displayedProducts = computed(() => {
     let list = [...this.products()];
     if (this.activeTab() === 'new') list = list.filter((product) => product.isNewArrival || product.isFeatured);
+    if (this.minPrice() !== null) list = list.filter((product) => product.price >= this.minPrice()!);
+    if (this.maxPrice() !== null) list = list.filter((product) => product.price <= this.maxPrice()!);
+    if (this.sizeFilter() !== 'All') list = list.filter((product) => product.sizes.includes(this.sizeFilter()));
+    if (this.colorFilter() !== 'All') list = list.filter((product) => product.colors?.some((color) => color.code === this.colorFilter()));
+    if (this.customizableOnly()) list = list.filter((product) => product.isCustomizable === true);
     list.sort((a, b) => this.sortOption() === 'price-asc' ? a.price - b.price : b.price - a.price);
     return list;
   });
