@@ -63,7 +63,7 @@ export class ProductDetails implements OnInit {
         next: (product) => {
           this.product.set(product);
           this.selectedColorCode.set(this.colors()[0]?.code ?? '');
-          const sizes = product.sizes;
+          const sizes = this.sizes();
           this.selectedSize.set(sizes.includes('M') ? 'M' : sizes[0] ?? '');
           this.loading.set(false);
         },
