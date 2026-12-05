@@ -1,9 +1,15 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Product } from '../models/Product';
+import { PRODUCT_CATEGORIES } from '../types/product';
 import type { CreateProductDto, ProductCategory } from '../types/product';
 
-const CATEGORIES: ProductCategory[] = ['Men', 'Women', 'Accessories'];
+const CATEGORIES: readonly string[] = PRODUCT_CATEGORIES;
+
+function isHttpsUrl(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 2048) return false;
+  try { return new URL(value).protocol === 'https:'; } catch { return false; }
+}
 
 function parseProductPayload(value: unknown): CreateProductDto | null {
   if (!value || typeof value !== 'object') return null;
@@ -16,34 +22,56 @@ function parseProductPayload(value: unknown): CreateProductDto | null {
   const stock = Number(body['stock']);
   const sizes = body['sizes'];
 
-  let imageIsSecure = false;
-  try {
-    imageIsSecure = new URL(imageUrl).protocol === 'https:';
-  } catch {
-    imageIsSecure = false;
-  }
-
   if (!title || title.length > 120 ||
       !description || description.length > 2000 ||
-      !CATEGORIES.includes(category as ProductCategory) ||
-      !imageIsSecure ||
+      !CATEGORIES.includes(String(category)) ||
+      !isHttpsUrl(imageUrl) ||
       !Number.isFinite(price) || price <= 0 || price > 100000000 ||
       !Number.isInteger(stock) || stock < 0 || stock > 100000 ||
       !Array.isArray(sizes) || sizes.length < 1 || sizes.length > 12 ||
       !sizes.every((size) => typeof size === 'string' && size.trim().length > 0 && size.length <= 20) ||
-      (body['isFeatured'] !== undefined && typeof body['isFeatured'] !== 'boolean')) {
-    return null;
-  }
+      (body['isFeatured'] !== undefined && typeof body['isFeatured'] !== 'boolean')) return null;
+
+  const colors = body['colors'];
+  if (colors !== undefined && (!Array.isArray(colors) || colors.length > 24 ||
+      !colors.every((color) => !!color && typeof color === 'object' &&
+        typeof color.name === 'string' && color.name.trim().length > 0 &&
+        typeof color.code === 'string' && color.code.trim().length > 0 &&
+        typeof color.hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(color.hex)))) return null;
+
+  const variants = body['variants'];
+  if (variants !== undefined && (!Array.isArray(variants) || variants.length > 200 ||
+      !variants.every((variant) => !!variant && typeof variant === 'object' &&
+        typeof variant.sku === 'string' && variant.sku.trim().length > 0 &&
+        typeof variant.size === 'string' && variant.size.trim().length > 0 &&
+        Number.isInteger(variant.stock) && variant.stock >= 0 && variant.stock <= 100000 &&
+        !!variant.color && typeof variant.color === 'object' &&
+        typeof variant.color.name === 'string' && typeof variant.color.code === 'string' &&
+        typeof variant.color.hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(variant.color.hex)))) return null;
+
+  const images = body['images'];
+  if (images !== undefined && (!Array.isArray(images) || images.length > 20 ||
+      !images.every((image) => !!image && typeof image === 'object' &&
+        isHttpsUrl(image.url) && typeof image.alt === 'string' &&
+        ['front', 'back', 'side', 'detail', 'lifestyle'].includes(image.view)))) return null;
+
+  const fit = body['fit'];
+  if (fit !== undefined && !['slim', 'regular', 'relaxed', 'oversized'].includes(String(fit))) return null;
 
   return {
-    title,
-    description,
-    price,
-    category: category as ProductCategory,
+    title, description, price, category: category as ProductCategory,
     sizes: [...new Set((sizes as string[]).map((size) => size.trim()))],
-    imageUrl,
-    stock,
-    isFeatured: body['isFeatured'] === true,
+    imageUrl, stock, isFeatured: body['isFeatured'] === true,
+    ...(colors !== undefined ? { colors: colors as CreateProductDto['colors'] } : {}),
+    ...(variants !== undefined ? { variants: variants as CreateProductDto['variants'] } : {}),
+    ...(images !== undefined ? { images: images as CreateProductDto['images'] } : {}),
+    ...(typeof body['material'] === 'string' ? { material: body['material'].trim().slice(0, 100) } : {}),
+    ...(fit !== undefined ? { fit: fit as CreateProductDto['fit'] } : {}),
+    ...(typeof body['isNew'] === 'boolean' ? { isNew: body['isNew'] } : {}),
+    ...(typeof body['isCustomizable'] === 'boolean' ? { isCustomizable: body['isCustomizable'] } : {}),
+    ...(Array.isArray(body['tags']) && body['tags'].length <= 20 &&
+      body['tags'].every((tag) => typeof tag === 'string')
+      ? { tags: [...new Set((body['tags'] as string[]).map((tag) => tag.trim().slice(0, 40)))] } : {}),
   };
 }
 
@@ -51,15 +79,30 @@ export async function getProducts(req: Request, res: Response): Promise<void> {
   try {
     const filter: Record<string, unknown> = {};
     const category = typeof req.query.category === 'string' ? req.query.category : undefined;
-
     if (category) {
-      if (!CATEGORIES.includes(category as ProductCategory)) {
+      if (!CATEGORIES.includes(category)) {
         res.status(400).json({ message: 'Invalid category filter' });
         return;
       }
       filter.category = category;
     }
-
+    if (req.query.customizable === 'true') filter.isCustomizable = true;
+    if (req.query.featured === 'true') filter.isFeatured = true;
+    if (req.query.new === 'true') filter.isNew = true;
+    const minPrice = req.query.minPrice === undefined ? undefined : Number(req.query.minPrice);
+    const maxPrice = req.query.maxPrice === undefined ? undefined : Number(req.query.maxPrice);
+    if ((minPrice !== undefined && (!Number.isFinite(minPrice) || minPrice < 0)) ||
+        (maxPrice !== undefined && (!Number.isFinite(maxPrice) || maxPrice < 0)) ||
+        (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice)) {
+      res.status(400).json({ message: 'Invalid price range' });
+      return;
+    }
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      filter.price = {
+        ...(minPrice !== undefined ? { $gte: minPrice } : {}),
+        ...(maxPrice !== undefined ? { $lte: maxPrice } : {}),
+      };
+    }
     const products = await Product.find(filter).sort({ createdAt: -1 }).lean();
     res.json(products);
   } catch (error) {
@@ -75,10 +118,7 @@ export async function getProductById(req: Request, res: Response): Promise<void>
       return;
     }
     const product = await Product.findById(req.params.id).lean();
-    if (!product) {
-      res.status(404).json({ message: 'Product not found' });
-      return;
-    }
+    if (!product) { res.status(404).json({ message: 'Product not found' }); return; }
     res.json(product);
   } catch (error) {
     console.error('Product lookup error:', error);
@@ -89,10 +129,7 @@ export async function getProductById(req: Request, res: Response): Promise<void>
 export async function createProduct(req: Request, res: Response): Promise<void> {
   try {
     const payload = parseProductPayload(req.body);
-    if (!payload) {
-      res.status(400).json({ message: 'Product details are invalid' });
-      return;
-    }
+    if (!payload) { res.status(400).json({ message: 'Product details are invalid' }); return; }
     const product = await Product.create(payload);
     res.status(201).json(product);
   } catch (error) {
@@ -104,16 +141,10 @@ export async function createProduct(req: Request, res: Response): Promise<void> 
 export async function updateProduct(req: Request, res: Response): Promise<void> {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
-      res.status(400).json({ message: 'Invalid product ID' });
-      return;
+      res.status(400).json({ message: 'Invalid product ID' }); return;
     }
-
     const product = await Product.findById(req.params.id);
-    if (!product) {
-      res.status(404).json({ message: 'Product not found' });
-      return;
-    }
-
+    if (!product) { res.status(404).json({ message: 'Product not found' }); return; }
     const payload = parseProductPayload({
       title: req.body?.title ?? product.title,
       description: req.body?.description ?? product.description,
@@ -123,12 +154,16 @@ export async function updateProduct(req: Request, res: Response): Promise<void> 
       imageUrl: req.body?.imageUrl ?? product.imageUrl,
       stock: req.body?.stock ?? product.stock,
       isFeatured: req.body?.isFeatured ?? product.isFeatured,
+      colors: req.body?.colors ?? product.colors,
+      variants: req.body?.variants ?? product.variants,
+      images: req.body?.images ?? product.images,
+      material: req.body?.material ?? product.material,
+      fit: req.body?.fit ?? product.fit,
+      isNew: req.body?.isNew ?? product.isNew,
+      isCustomizable: req.body?.isCustomizable ?? product.isCustomizable,
+      tags: req.body?.tags ?? product.tags,
     });
-    if (!payload) {
-      res.status(400).json({ message: 'Product details are invalid' });
-      return;
-    }
-
+    if (!payload) { res.status(400).json({ message: 'Product details are invalid' }); return; }
     product.set(payload);
     await product.save();
     res.json(product);
@@ -141,14 +176,10 @@ export async function updateProduct(req: Request, res: Response): Promise<void> 
 export async function deleteProduct(req: Request, res: Response): Promise<void> {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
-      res.status(400).json({ message: 'Invalid product ID' });
-      return;
+      res.status(400).json({ message: 'Invalid product ID' }); return;
     }
     const product = await Product.findByIdAndDelete(req.params.id);
-    if (!product) {
-      res.status(404).json({ message: 'Product not found' });
-      return;
-    }
+    if (!product) { res.status(404).json({ message: 'Product not found' }); return; }
     res.json({ message: 'Product deleted', id: product._id });
   } catch (error) {
     console.error('Product deletion error:', error);
