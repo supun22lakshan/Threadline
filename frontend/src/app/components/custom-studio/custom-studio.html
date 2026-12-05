@@ -1,0 +1,100 @@
+<section class="studio-page">
+  <div class="studio-intro">
+    <p class="studio-eyebrow">THREADLINE · MADE PERSONAL</p>
+    <h1>Make it yours.</h1>
+    <p>Choose your garment, select a color and size, then add your own artwork.</p>
+  </div>
+
+  @if (products().length === 0) {
+    <div class="studio-empty">Customizable apparel will appear here as the collection is configured.</div>
+  } @else {
+    <div class="studio-layout">
+      <div class="studio-preview-column">
+        <div class="studio-preview">
+          <span class="studio-preview__label">LIVE GARMENT PREVIEW</span>
+          <svg viewBox="0 0 520 560" role="img" aria-label="Garment preview">
+            <path d="M170 70 220 45 260 82 300 45 350 70 440 145 395 225 350 200 350 490 170 490 170 200 125 225 80 145Z"
+              [attr.fill]="selectedColor().hex" stroke="#26372e" stroke-opacity=".18" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M220 45c0 52 80 52 80 0" fill="none" stroke="#ffffff88" stroke-width="6"/>
+            @if (previewUrl()) {
+              <image [attr.href]="previewUrl()" x="205" y="210" width="110" height="110" preserveAspectRatio="xMidYMid meet"/>
+            } @else {
+              <text x="260" y="275" text-anchor="middle" font-size="17" fill="#ffffffcc" font-family="Arial">YOUR DESIGN</text>
+            }
+          </svg>
+          <div class="studio-preview__caption">{{ selectedColor().name }} · {{ selectedSize() }} · {{ placement() | titlecase }}</div>
+        </div>
+        <p class="studio-note">Preview is a visual placement guide. Final print scale and garment fit may vary slightly.</p>
+      </div>
+
+      <div class="studio-controls">
+        <label class="studio-field">
+          <span>01 · Choose a garment</span>
+          <select [ngModel]="selectedProduct()?._id ?? ''" (ngModelChange)="chooseProduct($event)">
+            @for (product of products(); track product._id) {
+              <option [value]="product._id">{{ product.title }} — Rs {{ product.price | number }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="studio-field">
+          <span>02 · Select a color</span>
+          <div class="studio-swatches">
+            @for (color of (selectedProduct()?.colors?.length ? selectedProduct()!.colors! : colors); track color.code) {
+              <button type="button" class="studio-swatch" [class.studio-swatch--active]="selectedColor().code === color.code"
+                [style.background]="color.hex" [attr.aria-label]="color.name" [title]="color.name"
+                (click)="selectedColor.set(color)">
+              </button>
+            }
+          </div>
+          <small>{{ selectedColor().name }}</small>
+        </div>
+
+        <div class="studio-field">
+          <span>03 · Choose your size</span>
+          <div class="studio-sizes">
+            @for (size of (selectedProduct()?.sizes?.length ? selectedProduct()!.sizes : sizes); track size) {
+              <button type="button" [class.studio-size--active]="selectedSize() === size" class="studio-size"
+                (click)="selectedSize.set(size)">{{ size }}</button>
+            }
+          </div>
+          <small>Available sizes depend on the selected garment.</small>
+        </div>
+
+        <div class="studio-field">
+          <span>04 · Add your artwork (optional)</span>
+          <label class="studio-upload">
+            <input type="file" accept="image/png,image/jpeg,image/webp" (change)="chooseFile($event)"/>
+            <strong>{{ fileName() || 'Choose PNG, JPEG or WebP' }}</strong>
+            <small>Maximum 700 KB · Sign in required to save artwork securely</small>
+          </label>
+          @if (previewUrl()) { <button type="button" class="studio-text-button" (click)="clearFile()">Remove artwork</button> }
+        </div>
+
+        <div class="studio-field">
+          <span>05 · Artwork placement</span>
+          <div class="studio-placement">
+            <button type="button" [class.studio-size--active]="placement() === 'front'" (click)="placement.set('front')">Front</button>
+            <button type="button" [class.studio-size--active]="placement() === 'back'" (click)="placement.set('back')">Back</button>
+          </div>
+        </div>
+
+        <label class="studio-field">
+          <span>Placement notes</span>
+          <textarea rows="3" maxlength="500" [ngModel]="notes()" (ngModelChange)="notes.set($event)" placeholder="e.g. Center the logo on the chest"></textarea>
+        </label>
+
+        <div class="studio-price">
+          <span>Garment price</span><strong>Rs {{ selectedProduct()?.price | number }}</strong>
+          <span>Artwork customization</span><strong>Rs {{ fileData() ? (customFee | number) : '0' }}</strong>
+        </div>
+        <button type="button" class="studio-add" [disabled]="saving()" (click)="addToBag()">
+          {{ saving() ? 'Saving your design…' : 'Add custom garment to bag' }}
+        </button>
+        @if (error()) { <p class="studio-error" role="alert">{{ error() }}</p> }
+        @if (message()) { <p class="studio-success" role="status">{{ message() }}</p> }
+        <p class="studio-privacy">Uploaded artwork is stored privately against your account. Only you and authorized store staff can access it.</p>
+      </div>
+    </div>
+  }
+</section>
