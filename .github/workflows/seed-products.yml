@@ -39,7 +39,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
 
-          let uri = (process.env.MONGODB_URI || '').replace(/\\s+/g, '');
+          let uri = (process.env.MONGODB_URI || '').replace(/\s+/g, '');
           if (uri.startsWith('MONGODB_URI=')) {
             uri = uri.slice('MONGODB_URI='.length).trim();
           }
@@ -51,7 +51,7 @@ jobs:
             uri = uri.slice(1, -1).trim();
           }
 
-          if (!/^mongodb(?:\\+srv)?:\\/\\//.test(uri)) {
+          if (!/^mongodb(?:\+srv)?:\/\//.test(uri)) {
             console.error(
               'THREADLINE_MONGODB_URI must start with mongodb:// or mongodb+srv://. ' +
               'Check the GitHub Actions secret value; the secret itself is never printed.'
@@ -59,7 +59,7 @@ jobs:
             process.exit(1);
           }
 
-          fs.appendFileSync(process.env.GITHUB_ENV, `MONGODB_URI=${uri}\\n`);
+          fs.appendFileSync(process.env.GITHUB_ENV, `MONGODB_URI=${uri}\n`);
           console.log('MongoDB connection string format validated; value hidden.');
           NODE
 
