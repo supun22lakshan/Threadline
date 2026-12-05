@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { ProductService } from '../../services/product.service';
 import { TryOnService, TryOnResponse } from '../../services/try-on.service';
 import { AuthService } from '../../services/auth.service';
@@ -9,7 +8,7 @@ import type { Product } from '../../core/models/product';
 
 @Component({
   selector: 'app-ai-try-on',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './ai-try-on.html',
   styleUrl: './ai-try-on.css',
 })
