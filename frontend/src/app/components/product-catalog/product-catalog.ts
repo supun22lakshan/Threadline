@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ProductService } from '../../services/product.service';
 import { CartService } from '../../services/cart.service';
 import { PRODUCT_CATEGORIES } from '../../core/models/product';
-import type { Product, ProductCategory } from '../../core/models/product';
+import type { Product, ProductCategory, ProductColor } from '../../core/models/product';
 
 type SortOption = 'price-asc' | 'price-desc';
 type CategoryFilter = ProductCategory | 'All';
@@ -36,6 +36,7 @@ export class ProductCatalog implements OnInit {
   protected readonly customizableOnly = signal(false);
   protected categoryFilter: CategoryFilter = 'All';
   protected selectedSizes = new Map<string, string>();
+  protected selectedColors = new Map<string, string>();
 
   protected readonly displayedProducts = computed(() => {
     let list = [...this.products()];
@@ -86,9 +87,9 @@ export class ProductCatalog implements OnInit {
       next: (data) => {
         this.products.set(data);
         data.forEach((product) => {
-          if (!this.selectedSizes.has(product._id) && product.sizes.length) {
-            this.selectedSizes.set(product._id, product.sizes[0]);
-          }
+          if (!this.selectedSizes.has(product._id) && product.sizes.length) this.selectedSizes.set(product._id, product.sizes[0]);
+          const colors = this.availableColors(product);
+          if (!this.selectedColors.has(product._id) && colors.length) this.selectedColors.set(product._id, colors[0].code);
         });
         this.loading.set(false);
       },
@@ -105,9 +106,21 @@ export class ProductCatalog implements OnInit {
 
   setSelectedSize(productId: string, size: string): void { this.selectedSizes.set(productId, size); }
 
+  availableColors(product: Product): ProductColor[] {
+    if (product.colors?.length) return product.colors;
+    const variants = product.variants ?? [];
+    return [...new Map(variants.map((variant) => [variant.color.code, variant.color])).values()];
+  }
+
+  getSelectedColor(product: Product): ProductColor | null {
+    return this.availableColors(product).find((color) => color.code === this.selectedColors.get(product._id)) ?? null;
+  }
+
+  setSelectedColor(productId: string, colorCode: string): void { this.selectedColors.set(productId, colorCode); }
+
   quickAdd(product: Product, event: Event): void {
     event.stopPropagation();
-    if (product.sizes.length > 1 && this.expandedCardId() !== product._id) {
+    if ((product.sizes.length > 1 || this.availableColors(product).length > 0) && this.expandedCardId() !== product._id) {
       this.expandedCardId.set(product._id);
       return;
     }
@@ -118,7 +131,9 @@ export class ProductCatalog implements OnInit {
   addToCart(product: Product): void {
     const size = this.getSelectedSize(product);
     if (!size || product.stock === 0) return;
-    this.cartService.addToCart(product, size);
+    const color = this.getSelectedColor(product);
+    if (product.variants?.length && color) this.cartService.addVariantToCart(product, size, color);
+    else this.cartService.addToCart(product, size);
   }
 
   sizesLabel(product: Product): string {
