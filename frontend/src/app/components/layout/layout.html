@@ -12,6 +12,7 @@
         <button type="button" (click)="navigateCategory('Women')" class="nav-link">Women</button>
         <button type="button" (click)="navigateCategory('Men')" class="nav-link">Men</button>
         <button type="button" (click)="navigateCategory('Accessories')" class="nav-link">Accessories</button>
+        <a routerLink="/custom-studio" routerLinkActive="nav-link-active" class="nav-link">Custom Studio</a>
         <a routerLink="/loyalty" routerLinkActive="nav-link-active" class="nav-link">Loyalty Club</a>
         @if (isAdmin()) {
           <a routerLink="/admin" routerLinkActive="nav-link-active" class="nav-link">Admin</a>
@@ -46,6 +47,7 @@
       <button type="button" (click)="navigateCategory('Women')">Women</button>
       <button type="button" (click)="navigateCategory('Men')">Men</button>
       <button type="button" (click)="navigateCategory('Accessories')">Accessories</button>
+      <a routerLink="/custom-studio">Custom</a>
       <a routerLink="/loyalty">Loyalty</a>
     </nav>
   </header>
