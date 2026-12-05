@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: threadline-api
+    runtime: node
+    region: singapore
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: CLIENT_URL
+        value: https://threadline-store.vercel.app
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PAYHERE_MODE
+        value: sandbox
+      - key: PAYHERE_MERCHANT_ID
+        sync: false
+      - key: PAYHERE_MERCHANT_SECRET
+        sync: false
+      - key: PAYHERE_CURRENCY
+        value: LKR
+      - key: PAYHERE_RETURN_URL
+        value: https://threadline-store.vercel.app/checkout/success
+      - key: PAYHERE_CANCEL_URL
+        value: https://threadline-store.vercel.app/checkout/cancel
+      - key: PAYHERE_NOTIFY_URL
+        value: https://threadline-api.onrender.com/api/payments/notify
