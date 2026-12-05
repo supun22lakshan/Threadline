@@ -47,7 +47,7 @@ export class CustomStudio implements OnInit {
   ngOnInit(): void {
     this.productsApi.getAll('All').subscribe({
       next: (items) => {
-        const apparel = items.filter((item) => item.category !== 'Accessories');
+        const apparel = items.filter((item) => item.category !== 'Accessories' && item.isCustomizable !== false);
         this.products.set(apparel);
         if (apparel.length) {
           this.selectedProduct.set(apparel[0]);
