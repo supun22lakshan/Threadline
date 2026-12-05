@@ -23,3 +23,9 @@
     transform: none;
   }
 }
+.catalog-filters { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+.catalog-price-input { width:105px; min-width:90px; }
+.catalog-custom-filter { display:inline-flex; align-items:center; gap:7px; color:var(--tl-text-muted,#687168); font-size:.78rem; white-space:nowrap; }
+.product-card__swatches { display:flex; gap:7px; margin-top:9px; }
+.product-card__swatch { display:inline-block; width:15px; height:15px; border:1px solid #d7d4ca; border-radius:50%; }
+.product-card__badge--new { top:12px; right:12px; left:auto; background:#34483d; color:#fff; }
