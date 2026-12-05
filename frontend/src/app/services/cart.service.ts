@@ -22,7 +22,7 @@ export class CartService {
     const maxStock = product.stock;
     const items = [...this.snapshot];
     const existingIndex = items.findIndex((item) => item.productId === product._id && item.size === size && !item.customization);
-    const alreadyInCart = items.reduce((sum, item) => item.productId === product._id && item.size === size ? sum + item.quantity : sum, 0);
+    const alreadyInCart = items.reduce((sum, item) => item.productId === product._id ? sum + item.quantity : sum, 0);
     const available = Math.max(0, maxStock - alreadyInCart);
     if (available < 1) return;
 
@@ -69,8 +69,7 @@ export class CartService {
     const maxStock = variant?.stock ?? product.stock;
     const matchingVariantQty = this.snapshot.reduce((sum, item) =>
       variant ? (item.variantSku === variant.sku ? sum + item.quantity : sum) :
-        (item.productId === product._id && item.size === size &&
-          (item.customization?.color.code ?? item.variantColor?.code ?? '') === customization.color.code ? sum + item.quantity : sum), 0);
+        (item.productId === product._id ? sum + item.quantity : sum), 0);
     const available = Math.max(0, maxStock - matchingVariantQty);
     if (available < 1) return;
 
@@ -99,9 +98,7 @@ export class CartService {
       if (item === target) return sum;
       const sameStock = target.variantSku
         ? item.variantSku === target.variantSku
-        : item.productId === productId && item.size === size &&
-          (item.customization?.color.code ?? item.variantColor?.code ?? '') ===
-            (target.customization?.color.code ?? target.variantColor?.code ?? '');
+        : item.productId === productId;
       return sameStock ? sum + item.quantity : sum;
     }, 0);
     const maxQuantity = Math.max(0, target.maxStock - otherQuantity);
