@@ -36,10 +36,12 @@ export async function quoteCart(req: AuthRequest, res: Response): Promise<void> 
       Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= 100 &&
       typeof item.size === 'string' && item.size.trim().length > 0 && item.size.length <= 12 &&
       (item.designAssetId === undefined || mongoose.isValidObjectId(item.designAssetId)) &&
-      (item.color === undefined || (typeof item.color.name === 'string' && item.color.name.length <= 40 &&
+      (item.color === undefined || (item.color !== null && typeof item.color.name === 'string' && item.color.name.length <= 40 &&
         typeof item.color.code === 'string' && item.color.code.length <= 40 &&
         typeof item.color.hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(item.color.hex))) &&
       (item.notes === undefined || (typeof item.notes === 'string' && item.notes.length <= 500)) &&
+      (item.colorCode === undefined || (typeof item.colorCode === 'string' && item.colorCode.length <= 40)) &&
+      (item.variantSku === undefined || (typeof item.variantSku === 'string' && item.variantSku.length <= 80)) &&
       (item.placement === undefined || item.placement === 'front' || item.placement === 'back'));
     if (!validItems) {
       res.status(400).json({ message: 'One or more cart items are invalid' });
