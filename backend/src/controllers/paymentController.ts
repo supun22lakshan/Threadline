@@ -149,7 +149,7 @@ export async function checkout(req: Request, res: Response): Promise<void> {
     res.status(201).json({
       order: order.toObject(),
       payhere: payload,
-      checkoutUrl: 'https://sandbox.payhere.lk/pay/checkout',
+      checkoutUrl: env.payhere.checkoutUrl,
     });
   } catch (error) {
     console.error('Checkout error:', error);
