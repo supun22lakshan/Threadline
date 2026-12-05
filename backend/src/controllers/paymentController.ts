@@ -12,6 +12,12 @@ function md5Upper(input: string): string {
   return crypto.createHash('md5').update(input).digest('hex').toUpperCase();
 }
 
+function withOrderId(baseUrl: string, orderId: string): string {
+  const url = new URL(baseUrl);
+  url.searchParams.set('order_id', orderId);
+  return url.toString();
+}
+
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
@@ -127,8 +133,8 @@ export async function checkout(req: Request, res: Response): Promise<void> {
 
     const payload: PayHereCheckoutPayload = {
       merchant_id: env.payhere.merchantId,
-      return_url: env.payhere.returnUrl,
-      cancel_url: env.payhere.cancelUrl,
+      return_url: withOrderId(env.payhere.returnUrl, orderId),
+      cancel_url: withOrderId(env.payhere.cancelUrl, orderId),
       notify_url: env.payhere.notifyUrl,
       order_id: orderId,
       items: itemsDescription,
@@ -262,5 +268,35 @@ export async function paymentNotify(req: Request, res: Response): Promise<void> 
   } catch (error) {
     console.error('Payment notification error:', error);
     res.status(500).send('Error processing payment notification');
+  }
+}
+
+
+/** Exposes only the payment state for the unguessable order reference. */
+export async function getPaymentStatus(req: Request, res: Response): Promise<void> {
+  try {
+    const orderId = req.params.orderId;
+    if (!/^ORD-[A-F0-9]{24}$/i.test(orderId)) {
+      res.status(400).json({ message: 'Invalid order reference' });
+      return;
+    }
+
+    const order = await Order.findOne({ orderId })
+      .select('orderId paymentStatus inventoryStatus')
+      .lean();
+
+    if (!order) {
+      res.status(404).json({ message: 'Order not found' });
+      return;
+    }
+
+    res.json({
+      orderId: order.orderId,
+      paymentStatus: order.paymentStatus,
+      inventoryStatus: order.inventoryStatus,
+    });
+  } catch (error) {
+    console.error('Payment status lookup error:', error);
+    res.status(500).json({ message: 'Unable to check payment status' });
   }
 }
