@@ -1,23 +1,38 @@
 /* Checkout-specific refinements; shared layout tokens live in global.css. */
-.payment-methods { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
-.payment-option {
-  display: block;
-  padding: 1rem;
-  border: 1px solid var(--tl-border, #e6e1d7);
+.checkout-page { padding-top: 3rem; padding-bottom: 4rem; }
+.checkout-intro {
+  max-width: 680px;
+  margin: 1rem 0 0;
+  color: var(--tl-text-muted, #73796f);
+  line-height: 1.75;
+}
+.checkout-grid { align-items: start; }
+.checkout-card {
+  border-color: var(--tl-border, #e6e1d7);
   border-radius: 3px;
   background: #fffefa;
-  cursor: pointer;
-  transition: border-color .2s ease, background .2s ease;
 }
-.payment-option:hover { background: #f5f5ed; }
-.payment-option--active { border-color: var(--tl-forest, #254b3d); background: #eef2ec; }
-.payment-option-header { display: flex; align-items: center; gap: .75rem; }
-.payment-option-title { color: var(--tl-text, #202820); font-weight: 600; }
-.payment-card-icons { display: flex; gap: .5rem; margin: .75rem 0 0 1.75rem; }
-.payment-option-desc { margin: .25rem 0 0 1.75rem; color: var(--tl-text-muted, #73796f); font-size: .875rem; line-height: 1.6; }
-
-.checkout-card { border-color: var(--tl-border, #e6e1d7); border-radius: 3px; background: #fffefa; }
-.checkout-card-title { color: var(--tl-forest-dark, #17372c); }
+.checkout-card-title,
 .checkout-title { color: var(--tl-forest-dark, #17372c); }
-.checkout-page { padding-top: 3rem; padding-bottom: 4rem; }
+.checkout-status-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 1.25rem;
+  border-radius: 50%;
+  background: #e9eee6;
+  color: var(--tl-forest, #254b3d);
+  font-size: 1.25rem;
+}
+.checkout-status-copy {
+  max-width: 34rem;
+  color: var(--tl-text-muted, #73796f);
+  line-height: 1.7;
+}
+.checkout-continue { margin-top: 1rem; }
 .checkout-total { color: var(--tl-forest-dark, #17372c); }
+@media (max-width: 639px) {
+  .checkout-page { padding-top: 2rem; }
+  .checkout-card { padding: 1.25rem; }
+}
