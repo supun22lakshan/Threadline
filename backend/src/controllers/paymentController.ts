@@ -1,35 +1,97 @@
 import { Request, Response } from 'express';
 import crypto from 'crypto';
+import mongoose from 'mongoose';
 import { Order } from '../models/Order';
+import { Product } from '../models/Product';
 import { env } from '../config/env';
 import { generateOrderId } from '../utils/orderId';
 import { generatePayHereHash, formatPayHereAmount } from '../utils/payhere';
-import type { CheckoutRequestBody, PayHereCheckoutPayload } from '../types/order';
+import type { CheckoutRequestBody, OrderItem, PayHereCheckoutPayload } from '../types/order';
 
 function md5Upper(input: string): string {
   return crypto.createHash('md5').update(input).digest('hex').toUpperCase();
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
 }
 
 export async function checkout(req: Request, res: Response): Promise<void> {
   try {
     const body = req.body as CheckoutRequestBody;
 
-    if (!body.items?.length) {
-      res.status(400).json({ message: 'Cart is empty' });
+    if (!Array.isArray(body?.items) || body.items.length === 0 || body.items.length > 50) {
+      res.status(400).json({ message: 'Cart must contain between 1 and 50 items' });
       return;
     }
 
-    if (!body.billingDetails || !body.deliveryDetails) {
-      res.status(400).json({ message: 'Billing and delivery details are required' });
+    const billing = body.billingDetails;
+    const delivery = body.deliveryDetails;
+    const requiredBilling = billing && [
+      billing.firstName, billing.lastName, billing.email, billing.phone,
+      billing.address, billing.city, billing.country,
+    ];
+    if (!requiredBilling || !requiredBilling.every(isNonEmptyString) ||
+        !isNonEmptyString(delivery?.shippingAddress) ||
+        !isNonEmptyString(delivery?.shippingCity) ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(billing.email.trim())) {
+      res.status(400).json({ message: 'Valid billing and delivery details are required' });
       return;
     }
 
-    const totalAmount = body.items.reduce(
+    const requestedByProduct = new Map<string, number>();
+    for (const item of body.items) {
+      if (!item || !mongoose.isValidObjectId(item.productId) ||
+          !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99 ||
+          !isNonEmptyString(item.size)) {
+        res.status(400).json({ message: 'One or more cart items are invalid' });
+        return;
+      }
+      requestedByProduct.set(
+        item.productId,
+        (requestedByProduct.get(item.productId) ?? 0) + item.quantity
+      );
+    }
+
+    const products = await Product.find({
+      _id: { $in: [...requestedByProduct.keys()] },
+    });
+    const productsById = new Map(products.map((product) => [product._id.toString(), product]));
+
+    if (productsById.size !== requestedByProduct.size) {
+      res.status(400).json({ message: 'One or more products are no longer available' });
+      return;
+    }
+
+    const normalizedItems: OrderItem[] = [];
+    for (const item of body.items) {
+      const product = productsById.get(item.productId);
+      if (!product || !product.sizes.includes(item.size)) {
+        res.status(400).json({ message: 'A selected product size is unavailable' });
+        return;
+      }
+      normalizedItems.push({
+        productId: product._id.toString(),
+        title: product.title,
+        price: product.price,
+        quantity: item.quantity,
+        size: item.size,
+      });
+    }
+
+    for (const [productId, quantity] of requestedByProduct) {
+      const product = productsById.get(productId);
+      if (!product || product.stock < quantity) {
+        res.status(409).json({ message: 'One or more items have insufficient stock' });
+        return;
+      }
+    }
+
+    const totalAmount = normalizedItems.reduce(
       (sum, item) => sum + item.price * item.quantity,
       0
     );
-
-    if (totalAmount <= 0) {
+    if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
       res.status(400).json({ message: 'Invalid order total' });
       return;
     }
@@ -40,15 +102,27 @@ export async function checkout(req: Request, res: Response): Promise<void> {
 
     const order = await Order.create({
       orderId,
-      items: body.items,
+      items: normalizedItems,
       totalAmount,
       paymentStatus: 'Pending',
-      billingDetails: body.billingDetails,
-      deliveryDetails: body.deliveryDetails,
+      inventoryStatus: 'Pending',
+      billingDetails: {
+        firstName: billing.firstName.trim(),
+        lastName: billing.lastName.trim(),
+        email: billing.email.trim().toLowerCase(),
+        phone: billing.phone.trim(),
+        address: billing.address.trim(),
+        city: billing.city.trim(),
+        country: billing.country.trim(),
+      },
+      deliveryDetails: {
+        shippingAddress: delivery.shippingAddress.trim(),
+        shippingCity: delivery.shippingCity.trim(),
+      },
     });
 
-    const itemsDescription = body.items
-      .map((i) => `${i.title} (${i.size}) x${i.quantity}`)
+    const itemsDescription = normalizedItems
+      .map((item) => `${item.title} (${item.size}) x${item.quantity}`)
       .join(', ');
 
     const payload: PayHereCheckoutPayload = {
@@ -60,15 +134,15 @@ export async function checkout(req: Request, res: Response): Promise<void> {
       items: itemsDescription,
       currency: env.payhere.currency,
       amount: amountFormatted,
-      first_name: body.billingDetails.firstName,
-      last_name: body.billingDetails.lastName,
-      email: body.billingDetails.email,
-      phone: body.billingDetails.phone,
-      address: body.billingDetails.address,
-      city: body.billingDetails.city,
-      country: body.billingDetails.country,
-      delivery_address: body.deliveryDetails.shippingAddress,
-      delivery_city: body.deliveryDetails.shippingCity,
+      first_name: billing.firstName.trim(),
+      last_name: billing.lastName.trim(),
+      email: billing.email.trim().toLowerCase(),
+      phone: billing.phone.trim(),
+      address: billing.address.trim(),
+      city: billing.city.trim(),
+      country: billing.country.trim(),
+      delivery_address: delivery.shippingAddress.trim(),
+      delivery_city: delivery.shippingCity.trim(),
       hash,
     };
 
@@ -78,42 +152,115 @@ export async function checkout(req: Request, res: Response): Promise<void> {
       checkoutUrl: 'https://sandbox.payhere.lk/pay/checkout',
     });
   } catch (error) {
-    res.status(500).json({ message: 'Checkout failed', error });
+    console.error('Checkout error:', error);
+    res.status(500).json({ message: 'Checkout failed' });
   }
 }
 
-/** PayHere server-to-server payment notification */
+/** PayHere server-to-server payment notification. Return URLs are not payment proof. */
 export async function paymentNotify(req: Request, res: Response): Promise<void> {
   try {
-    const {
-      merchant_id,
-      order_id,
-      payhere_amount,
-      payhere_currency,
-      status_code,
-      md5sig,
-    } = req.body as Record<string, string>;
+    const payload = req.body as Record<string, unknown>;
+    const merchantId = String(payload['merchant_id'] ?? '');
+    const orderId = String(payload['order_id'] ?? '');
+    const amount = String(payload['payhere_amount'] ?? '');
+    const currency = String(payload['payhere_currency'] ?? '');
+    const statusCode = String(payload['status_code'] ?? '');
+    const receivedSignature = String(payload['md5sig'] ?? '');
 
-    const localSig = md5Upper(
-      merchant_id +
-        order_id +
-        payhere_amount +
-        payhere_currency +
-        status_code +
-        md5Upper(env.payhere.merchantSecret)
+    if (!merchantId || !orderId || !amount || !currency || !statusCode || !receivedSignature) {
+      res.status(400).send('Missing payment notification fields');
+      return;
+    }
+
+    if (merchantId !== env.payhere.merchantId) {
+      res.status(400).send('Invalid merchant');
+      return;
+    }
+
+    const expectedSignature = md5Upper(
+      merchantId + orderId + amount + currency + statusCode +
+      md5Upper(env.payhere.merchantSecret)
     );
-
-    if (localSig !== md5sig) {
+    if (expectedSignature !== receivedSignature.toUpperCase()) {
       res.status(400).send('Invalid signature');
       return;
     }
 
-    const paymentStatus = status_code === '2' ? 'Paid' : 'Failed';
-    await Order.findOneAndUpdate({ orderId: order_id }, { paymentStatus });
+    const order = await Order.findOne({ orderId });
+    if (!order) {
+      res.status(404).send('Order not found');
+      return;
+    }
+
+    if (amount !== formatPayHereAmount(order.totalAmount) || currency !== env.payhere.currency) {
+      res.status(400).send('Payment amount or currency mismatch');
+      return;
+    }
+
+    if (order.paymentStatus === 'Paid') {
+      res.status(200).send('OK');
+      return;
+    }
+
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const currentOrder = await Order.findOne({ orderId }).session(session);
+        if (!currentOrder || currentOrder.paymentStatus === 'Paid') return;
+
+        if (statusCode !== '2') {
+          currentOrder.paymentStatus = 'Failed';
+          await currentOrder.save({ session });
+          return;
+        }
+
+        const quantities = new Map<string, number>();
+        for (const item of currentOrder.items) {
+          quantities.set(
+            item.productId,
+            (quantities.get(item.productId) ?? 0) + item.quantity
+          );
+        }
+
+        const productIds = [...quantities.keys()];
+        const currentProducts = await Product.find({
+          _id: { $in: productIds },
+        }).session(session);
+        const productsById = new Map(
+          currentProducts.map((product) => [product._id.toString(), product])
+        );
+
+        const canDeductInventory = [...quantities].every(([productId, quantity]) => {
+          const product = productsById.get(productId);
+          return Boolean(product && product.stock >= quantity);
+        });
+
+        if (canDeductInventory) {
+          for (const [productId, quantity] of quantities) {
+            await Product.updateOne(
+              { _id: productId, stock: { $gte: quantity } },
+              { $inc: { stock: -quantity } },
+              { session }
+            );
+          }
+          currentOrder.inventoryStatus = 'Deducted';
+        } else {
+          // Payment is confirmed, but stock changed after checkout. Keep the paid
+          // order visible for manual fulfilment instead of silently losing it.
+          currentOrder.inventoryStatus = 'Insufficient';
+        }
+
+        currentOrder.paymentStatus = 'Paid';
+        await currentOrder.save({ session });
+      });
+    } finally {
+      await session.endSession();
+    }
 
     res.status(200).send('OK');
   } catch (error) {
-    console.error('Payment notify error:', error);
-    res.status(500).send('Error');
+    console.error('Payment notification error:', error);
+    res.status(500).send('Error processing payment notification');
   }
 }
