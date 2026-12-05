@@ -44,16 +44,22 @@ function parseProductPayload(value: unknown): CreateProductDto | null {
   if (Array.isArray(colors) && new Set(colors.map((color: { code: string }) => color.code)).size !== colors.length) return null;
 
   const variants = body['variants'];
-  if (variants !== undefined && (!Array.isArray(variants) || variants.length > 200 ||
-      !variants.every((variant) => !!variant && typeof variant === 'object' &&
-        typeof variant.sku === 'string' && variant.sku.trim().length > 0 &&
-        typeof variant.size === 'string' && variant.size.trim().length > 0 &&
-        Number.isInteger(variant.stock) && variant.stock >= 0 && variant.stock <= 100000 &&
-        !!variant.color && typeof variant.color === 'object' &&
-        typeof variant.color.name === 'string' && typeof variant.color.code === 'string' &&
-        typeof variant.color.hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(variant.color.hex) &&
-        (variant.images === undefined || (Array.isArray(variant.images) && variant.images.length <= 10 && variant.images.every((url: unknown) => isAllowedImageUrl(url)))))) return null;
-  if (Array.isArray(variants)) {
+  if (variants !== undefined) {
+    if (!Array.isArray(variants) || variants.length > 200) return null;
+    const validVariants = variants.every((entry) => {
+      if (!entry || typeof entry !== 'object') return false;
+      const variant = entry as Record<string, unknown>;
+      const color = variant['color'] as Record<string, unknown> | undefined;
+      const variantImages = variant['images'];
+      return typeof variant['sku'] === 'string' && variant['sku'].trim().length > 0 &&
+        typeof variant['size'] === 'string' && variant['size'].trim().length > 0 &&
+        Number.isInteger(variant['stock']) && Number(variant['stock']) >= 0 && Number(variant['stock']) <= 100000 &&
+        !!color && typeof color['name'] === 'string' && typeof color['code'] === 'string' &&
+        typeof color['hex'] === 'string' && /^#[0-9a-fA-F]{6}$/.test(color['hex']) &&
+        (variantImages === undefined || (Array.isArray(variantImages) && variantImages.length <= 10 &&
+          variantImages.every((url) => isAllowedImageUrl(url)));
+    });
+    if (!validVariants) return null;
     if (new Set(variants.map((variant: { sku: string }) => variant.sku)).size !== variants.length) return null;
     if (variants.some((variant: { size: string; color: { code: string } }) =>
       !(sizes as string[]).includes(variant.size) ||
