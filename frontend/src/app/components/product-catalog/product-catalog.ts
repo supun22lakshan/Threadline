@@ -26,21 +26,21 @@ export class ProductCatalog implements OnInit {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly activeTab = signal<CatalogTab>('all');
+  protected readonly sortOption = signal<SortOption>('price-asc');
   protected readonly expandedCardId = signal<string | null>(null);
 
   protected categoryFilter: CategoryFilter = 'All';
-  protected sortOption: SortOption = 'price-asc';
   protected selectedSizes = new Map<string, string>();
 
   protected readonly displayedProducts = computed(() => {
     let list = [...this.products()];
 
     if (this.activeTab() === 'new') {
-      list = list.filter((p) => p.isFeatured);
+      list = list.filter((product) => product.isFeatured);
     }
 
     list.sort((a, b) =>
-      this.sortOption === 'price-asc' ? a.price - b.price : b.price - a.price
+      this.sortOption() === 'price-asc' ? a.price - b.price : b.price - a.price
     );
     return list;
   });
@@ -85,9 +85,9 @@ export class ProductCatalog implements OnInit {
     this.productService.getAll(this.categoryFilter).subscribe({
       next: (data) => {
         this.products.set(data);
-        data.forEach((p) => {
-          if (!this.selectedSizes.has(p._id) && p.sizes.length) {
-            this.selectedSizes.set(p._id, p.sizes[0]);
+        data.forEach((product) => {
+          if (!this.selectedSizes.has(product._id) && product.sizes.length) {
+            this.selectedSizes.set(product._id, product.sizes[0]);
           }
         });
         this.loading.set(false);
@@ -124,7 +124,7 @@ export class ProductCatalog implements OnInit {
   }
 
   sizesLabel(product: Product): string {
-    const n = product.sizes.length;
-    return n === 1 ? '1 size available' : `${n} sizes available`;
+    const count = product.sizes.length;
+    return count === 1 ? '1 size available' : `${count} sizes available`;
   }
 }
