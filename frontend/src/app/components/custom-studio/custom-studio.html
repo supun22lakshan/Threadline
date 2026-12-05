@@ -40,7 +40,7 @@
         <div class="studio-field">
           <span>02 · Select a color</span>
           <div class="studio-swatches">
-            @for (color of (selectedProduct()?.colors?.length ? selectedProduct()!.colors! : colors); track color.code) {
+            @for (color of availableColors(); track color.code) {
               <button type="button" class="studio-swatch" [class.studio-swatch--active]="selectedColor().code === color.code"
                 [style.background]="color.hex" [attr.aria-label]="color.name" [title]="color.name"
                 (click)="selectedColor.set(color)">
@@ -53,7 +53,7 @@
         <div class="studio-field">
           <span>03 · Choose your size</span>
           <div class="studio-sizes">
-            @for (size of (selectedProduct()?.sizes?.length ? selectedProduct()!.sizes : sizes); track size) {
+            @for (size of availableSizes(); track size) {
               <button type="button" [class.studio-size--active]="selectedSize() === size" class="studio-size"
                 (click)="selectedSize.set(size)">{{ size }}</button>
             }
