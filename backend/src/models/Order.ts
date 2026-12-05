@@ -11,6 +11,7 @@ const customizationSchema = new Schema({
   },
   size: { type: String, required: true, maxlength: 12 },
   designUrl: { type: String, maxlength: 2048 },
+  designAssetId: { type: Schema.Types.ObjectId, ref: 'CustomArtwork' },
   placement: { type: String, enum: ['front', 'back'], required: true },
   notes: { type: String, maxlength: 500 },
   customFee: { type: Number, min: 0, required: true, default: 0 },
