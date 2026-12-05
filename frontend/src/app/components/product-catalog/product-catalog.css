@@ -29,3 +29,6 @@
 .product-card__swatches { display:flex; gap:7px; margin-top:9px; }
 .product-card__swatch { display:inline-block; width:15px; height:15px; border:1px solid #d7d4ca; border-radius:50%; }
 .product-card__badge--new { top:12px; right:12px; left:auto; background:#34483d; color:#fff; }
+
+.product-card__swatch { cursor:pointer; padding:0; flex:0 0 15px; }
+.product-card__swatch--active { outline:2px solid #34483d; outline-offset:2px; }
