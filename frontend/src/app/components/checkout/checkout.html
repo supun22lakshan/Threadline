@@ -27,6 +27,7 @@
           <div class="checkout-summary-item">
             <span>
               {{ item.title }} ({{ item.size }}) × {{ item.quantity }}
+              @if (item.variantColor && !item.customization) { <small class="checkout-custom-meta"> · {{ item.variantColor.name }}</small> }
               @if (item.customization; as custom) {
                 <small class="checkout-custom-meta"> · {{ custom.color.name }} / {{ custom.placement | titlecase }}</small>
                 @if (custom.customFee > 0) { <small class="checkout-custom-meta"> · Artwork fee Rs {{ custom.customFee | number }} each</small> }
