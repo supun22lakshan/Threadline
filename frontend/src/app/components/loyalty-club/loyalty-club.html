@@ -1,0 +1,70 @@
+<section class="loyalty-page">
+  <div class="loyalty-heading">
+    <p class="loyalty-eyebrow">THREADLINE MEMBERSHIP</p>
+    <h1>The Loyalty Club</h1>
+    <p>Thoughtful rewards for the pieces you love.</p>
+  </div>
+
+  @if (loading()) {
+    <p class="loyalty-state" role="status">Loading your membership…</p>
+  } @else if (error()) {
+    <div class="loyalty-empty" role="status">
+      <h2>Your member experience starts here</h2>
+      <p>Sign in to view your card, points and member benefits.</p>
+      <a routerLink="/login">Sign in to your account</a>
+    </div>
+  } @else if (account(); as member) {
+    <div class="loyalty-layout">
+      <article class="loyalty-card" [class]="tierClass(member.tier)">
+        <div class="loyalty-card__top">
+          <span>THREADLINE</span>
+          <span class="loyalty-card__chip">MEMBER</span>
+        </div>
+        <div class="loyalty-card__middle">
+          <p>YOUR MEMBERSHIP</p>
+          <h2>{{ member.tier }}</h2>
+        </div>
+        <div class="loyalty-card__bottom">
+          <div><small>MEMBER ID</small><strong>{{ member.memberId }}</strong></div>
+          <div><small>POINTS BALANCE</small><strong>{{ member.pointsBalance | number }}</strong></div>
+        </div>
+      </article>
+
+      <div class="loyalty-stats">
+        <article class="loyalty-stat"><span>Available points</span><strong>{{ member.pointsBalance | number }}</strong></article>
+        <article class="loyalty-stat"><span>Member discount</span><strong>{{ member.discountRate | percent }}</strong></article>
+        <article class="loyalty-stat"><span>Completed orders</span><strong>{{ member.completedOrders }}</strong></article>
+      </div>
+    </div>
+
+    <section class="loyalty-progress">
+      <div class="loyalty-section-heading">
+        <div><p class="loyalty-eyebrow">YOUR JOURNEY</p><h2>{{ member.nextTier ? 'Progress to ' + member.nextTier : 'You reached our highest tier' }}</h2></div>
+        <strong>{{ member.progress }}%</strong>
+      </div>
+      <div class="loyalty-progress__track"><span [style.width.%]="member.progress"></span></div>
+      <p>{{ member.nextTier ? member.ordersToNextTier + ' more completed orders to reach ' + member.nextTier : 'Enjoy your Gold member benefits.' }}</p>
+    </section>
+
+    <section class="loyalty-perks">
+      <p class="loyalty-eyebrow">MEMBER PRIVILEGES</p>
+      <h2>Benefits worth keeping</h2>
+      <ul>@for (perk of member.activePerks; track perk) { <li>{{ perk }}</li> }</ul>
+    </section>
+
+    <section class="loyalty-history">
+      <p class="loyalty-eyebrow">YOUR ACTIVITY</p>
+      <h2>Recent points activity</h2>
+      @if (member.recentTransactions.length) {
+        @for (transaction of member.recentTransactions; track transaction.createdAt + transaction.type) {
+          <div class="loyalty-transaction">
+            <div><strong>{{ transaction.description }}</strong><small>{{ transaction.createdAt | date:'mediumDate' }}</small></div>
+            <strong>{{ transaction.type === 'redeem' ? '-' : '+' }}{{ transaction.points }} pts</strong>
+          </div>
+        }
+      } @else {
+        <p class="loyalty-muted">Your points activity will appear here after eligible completed orders.</p>
+      }
+    </section>
+  }
+</section>
