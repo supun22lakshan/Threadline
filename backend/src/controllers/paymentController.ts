@@ -12,6 +12,11 @@ function md5Upper(input: string): string {
   return crypto.createHash('md5').update(input).digest('hex').toUpperCase();
 }
 
+function safeCompareMd5(left: string, right: string): boolean {
+  if (!/^[A-F0-9]{32}$/i.test(left) || !/^[A-F0-9]{32}$/i.test(right)) return false;
+  return crypto.timingSafeEqual(Buffer.from(left, 'hex'), Buffer.from(right, 'hex'));
+}
+
 function withOrderId(baseUrl: string, orderId: string): string {
   const url = new URL(baseUrl);
   url.searchParams.set('order_id', orderId);
@@ -188,7 +193,7 @@ export async function paymentNotify(req: Request, res: Response): Promise<void> 
       merchantId + orderId + amount + currency + statusCode +
       md5Upper(env.payhere.merchantSecret)
     );
-    if (expectedSignature !== receivedSignature.toUpperCase()) {
+    if (!safeCompareMd5(expectedSignature, receivedSignature)) {
       res.status(400).send('Invalid signature');
       return;
     }
