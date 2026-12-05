@@ -56,10 +56,11 @@ export async function register(
   res: Response
 ): Promise<void> {
   try {
-    const firstName = req.body.firstName?.trim();
-    const lastName = req.body.lastName?.trim();
-    const email = req.body.email?.trim().toLowerCase();
-    const password = req.body.password;
+    const input = req.body ?? {};
+    const firstName = typeof input.firstName === 'string' ? input.firstName.trim() : '';
+    const lastName = typeof input.lastName === 'string' ? input.lastName.trim() : '';
+    const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+    const password = typeof input.password === 'string' ? input.password : '';
 
     if (!firstName || !lastName || !email || !password) {
       res.status(400).json({ message: 'First name, last name, email and password are required' });
@@ -106,8 +107,9 @@ export async function login(
   res: Response
 ): Promise<void> {
   try {
-    const email = req.body.email?.trim().toLowerCase();
-    const password = req.body.password;
+    const input = req.body ?? {};
+    const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+    const password = typeof input.password === 'string' ? input.password : '';
 
     if (!email || !password) {
       res.status(400).json({ message: 'Email and password are required' });
