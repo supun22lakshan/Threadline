@@ -1,4 +1,25 @@
 :host {
   display: block;
-  background: #fff;
+  min-height: 100%;
+  background: var(--tl-bg, #f8f6f1);
+}
+
+.product-card__image {
+  background: var(--tl-image-bg, #eee9df);
+}
+
+.product-card__image:focus-visible {
+  outline: 2px solid var(--tl-clay, #c77d5b);
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card__image,
+  .product-card__quick-add,
+  .store-hero__cta {
+    transition: none;
+  }
+  .product-card:hover .product-card__image {
+    transform: none;
+  }
 }
