@@ -67,6 +67,7 @@
             <input type="file" accept="image/png,image/jpeg,image/webp" (change)="chooseFile($event)"/>
             <strong>{{ fileName() || 'Choose PNG, JPEG or WebP' }}</strong>
             <small>Maximum 700 KB · Sign in required to save artwork securely</small>
+            @if (!isSignedIn) { <a routerLink="/login" class="studio-login-link">Sign in to upload artwork</a> }
           </label>
           @if (previewUrl()) { <button type="button" class="studio-text-button" (click)="clearFile()">Remove artwork</button> }
         </div>
