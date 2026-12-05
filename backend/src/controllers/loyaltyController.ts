@@ -5,9 +5,9 @@ import { LoyaltyAccount } from '../models/LoyaltyAccount';
 import { LoyaltyTransaction } from '../models/LoyaltyTransaction';
 
 const TIER_RULES = {
-  Bronze: { discountRate: 0.02, nextTier: 'Silver', ordersRequired: 5 },
-  Silver: { discountRate: 0.05, nextTier: 'Gold', ordersRequired: 15 },
-  Gold: { discountRate: 0.08, nextTier: null, ordersRequired: 15 },
+  Bronze: { discountRate: 0.02, nextTier: 'Silver' },
+  Silver: { discountRate: 0.05, nextTier: 'Gold' },
+  Gold: { discountRate: 0.08, nextTier: null },
 } as const;
 
 export async function getMyLoyaltyAccount(req: AuthRequest, res: Response): Promise<void> {
@@ -23,6 +23,10 @@ export async function getMyLoyaltyAccount(req: AuthRequest, res: Response): Prom
       { $setOnInsert: { userId: req.user.userId, memberId, pointsBalance: 0, lifetimePoints: 0, completedOrders: 0, tier: 'Bronze' } },
       { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true },
     );
+    if (!account) {
+      res.status(500).json({ message: 'Unable to initialize loyalty account' });
+      return;
+    }
 
     const transactions = await LoyaltyTransaction.find({ userId: req.user.userId })
       .sort({ createdAt: -1 }).limit(10).select('type points description createdAt').lean();
@@ -41,10 +45,7 @@ export async function getMyLoyaltyAccount(req: AuthRequest, res: Response): Prom
       nextTier: rule.nextTier,
       ordersToNextTier: nextThreshold === null ? 0 : Math.max(0, nextThreshold - account.completedOrders),
       progress,
-      activePerks: [
-        `${Math.round(rule.discountRate * 100)}% member discount`,
-        'Member-only collection access',
-      ],
+      activePerks: [`${Math.round(rule.discountRate * 100)}% member discount`, 'Member-only collection access'],
       recentTransactions: transactions,
     });
   } catch (error) {
