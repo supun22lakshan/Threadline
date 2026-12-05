@@ -16,5 +16,7 @@ export interface CartItem {
   size: string;
   imageUrl: string;
   maxStock: number;
+  variantSku?: string;
+  variantColor?: { name: string; hex: string; code: string };
   customization?: CartCustomization;
 }
