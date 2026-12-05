@@ -34,5 +34,40 @@ jobs:
       - name: Install backend dependencies
         run: npm ci --include=dev
 
+      - name: Validate and normalize MongoDB URI
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          let uri = (process.env.MONGODB_URI || '').trim();
+          if (uri.startsWith('MONGODB_URI=')) {
+            uri = uri.slice('MONGODB_URI='.length).trim();
+          }
+
+          if (
+            (uri.startsWith('"') && uri.endsWith('"')) ||
+            (uri.startsWith("'") && uri.endsWith("'"))
+          ) {
+            uri = uri.slice(1, -1).trim();
+          }
+
+          if (/[\r\n]/.test(uri)) {
+            console.error('THREADLINE_MONGODB_URI contains an unexpected line break.');
+            process.exit(1);
+          }
+
+          if (!/^mongodb(?:\+srv)?:\/\//.test(uri)) {
+            console.error(
+              'THREADLINE_MONGODB_URI must start with mongodb:// or mongodb+srv://. ' +
+              'Check the GitHub Actions secret value; the secret itself is never printed.'
+            );
+            process.exit(1);
+          }
+
+          fs.appendFileSync(process.env.GITHUB_ENV, `MONGODB_URI=${uri}\n`);
+          console.log('MongoDB connection string format validated; value hidden.');
+          NODE
+
       - name: Insert missing sample products
         run: npm run seed
