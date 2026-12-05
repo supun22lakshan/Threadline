@@ -40,6 +40,13 @@
         </button>
       </div>
     </div>
+
+    <nav class="tl-mobile-nav" aria-label="Shop categories">
+      <a routerLink="/" routerLinkActive="nav-link-active" [routerLinkActiveOptions]="{ exact: true }">New</a>
+      <button type="button" (click)="navigateCategory('Women')">Women</button>
+      <button type="button" (click)="navigateCategory('Men')">Men</button>
+      <button type="button" (click)="navigateCategory('Accessories')">Accessories</button>
+    </nav>
   </header>
 
   <main class="tl-main">
