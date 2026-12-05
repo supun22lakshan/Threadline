@@ -3,6 +3,10 @@ import cors from 'cors';
 import { env } from './config/env';
 import productRoutes from './routes/productRoutes';
 import authRoutes from './routes/authRoutes';
+import loyaltyRoutes from './routes/loyaltyRoutes';
+import customArtworkRoutes from './routes/customArtworkRoutes';
+import tryOnRoutes from './routes/tryOnRoutes';
+import checkoutRoutes from './routes/checkoutRoutes';
 
 const app = express();
 
@@ -24,6 +28,10 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/loyalty', loyaltyRoutes);
+app.use('/api/custom-artwork', customArtworkRoutes);
+app.use('/api/try-on', tryOnRoutes);
+app.use('/api/checkout', checkoutRoutes);
 
 // Payment integration is intentionally unavailable until merchant setup is completed.
 app.use('/api/payments', (_req, res) => {

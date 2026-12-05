@@ -2,13 +2,18 @@ name: Seed ThreadLine Products
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - backend/src/scripts/seed.ts
+      - frontend/public/assets/products/**
 
 permissions:
   contents: read
 
 jobs:
   seed-products:
-    name: Synchronize catalogue images
+    name: Synchronize apparel catalogue
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -63,5 +68,5 @@ jobs:
           console.log('MongoDB connection string format validated; value hidden.');
           NODE
 
-      - name: Synchronize sample product catalogue
+      - name: Synchronize sample apparel catalogue
         run: npm run seed

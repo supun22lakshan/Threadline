@@ -1,12 +1,33 @@
 export type PaymentStatus = 'Pending' | 'Paid' | 'Failed';
 export type InventoryStatus = 'Pending' | 'Deducted' | 'Insufficient';
 
+export interface OrderCustomization {
+  color: { name: string; hex: string; code: string };
+  size: string;
+  designUrl?: string;
+  designAssetId?: string;
+  placement: 'front' | 'back';
+  notes?: string;
+  customFee: number;
+}
+
 export interface OrderItem {
   productId: string;
   title: string;
   price: number;
   quantity: number;
   size: string;
+  customization?: OrderCustomization;
+  variantSku?: string;
+  lineSubtotal?: number;
+}
+
+export interface OrderPriceBreakdown {
+  subtotal: number;
+  loyaltyDiscountRate: number;
+  loyaltyDiscountAmount: number;
+  couponDiscountAmount: number;
+  total: number;
 }
 
 export interface BillingDetails {
@@ -29,10 +50,14 @@ export interface IOrder {
   orderId: string;
   items: OrderItem[];
   totalAmount: number;
+  priceBreakdown?: OrderPriceBreakdown;
+  loyaltyTier?: 'Bronze' | 'Silver' | 'Gold';
+  pointsEarned?: number;
   paymentStatus: PaymentStatus;
   inventoryStatus: InventoryStatus;
   billingDetails: BillingDetails;
   deliveryDetails: DeliveryDetails;
+  fulfillmentStatus?: 'Pending' | 'Design Review' | 'Approved' | 'Production' | 'Quality Check' | 'Dispatched' | 'Delivered' | 'Cancelled';
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -43,12 +68,15 @@ export interface CheckoutCartItem {
   price: number;
   quantity: number;
   size: string;
+  customization?: OrderCustomization;
+  variantSku?: string;
 }
 
 export interface CheckoutRequestBody {
   items: CheckoutCartItem[];
   billingDetails: BillingDetails;
   deliveryDetails: DeliveryDetails;
+  couponCode?: string;
 }
 
 export interface PayHereCheckoutPayload {

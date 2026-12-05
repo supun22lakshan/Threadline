@@ -2,7 +2,8 @@ import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ProductService } from '../../services/product.service';
-import type { Product, ProductCategory, CreateProductDto } from '../../core/models/product';
+import { PRODUCT_CATEGORIES } from '../../core/models/product';
+import type { Product, ProductCategory, CreateProductDto, ProductColor, ProductVariant, ProductImage } from '../../core/models/product';
 
 @Component({
   selector: 'app-admin-management',
@@ -20,7 +21,6 @@ export class AdminManagement implements OnInit {
   protected readonly editingId = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly showForm = signal(true);
-
   protected readonly totalProducts = computed(() => this.products().length);
   protected readonly featuredCount = computed(() => this.products().filter((p) => p.isFeatured).length);
   protected readonly lowStockCount = computed(() => this.products().filter((p) => p.stock > 0 && p.stock <= 10).length);
@@ -35,21 +35,24 @@ export class AdminManagement implements OnInit {
     imageUrl: ['', Validators.required],
     stock: [0, [Validators.required, Validators.min(0)]],
     isFeatured: [false],
+    isNewArrival: [false],
+    isCustomizable: [false],
+    material: [''],
+    fit: ['regular' as 'slim' | 'regular' | 'relaxed' | 'oversized'],
+    colorsJson: ['[]'],
+    variantsJson: ['[]'],
+    imagesJson: ['[]'],
+    tags: [''],
   });
 
-  protected readonly categories: ProductCategory[] = ['Men', 'Women', 'Accessories'];
+  protected readonly categories: ProductCategory[] = [...PRODUCT_CATEGORIES];
 
-  ngOnInit(): void {
-    this.loadProducts();
-  }
+  ngOnInit(): void { this.loadProducts(); }
 
   loadProducts(): void {
     this.loading.set(true);
     this.productService.getAll().subscribe({
-      next: (data) => {
-        this.products.set(data);
-        this.loading.set(false);
-      },
+      next: (data) => { this.products.set(data); this.loading.set(false); },
       error: () => this.loading.set(false),
     });
   }
@@ -58,14 +61,10 @@ export class AdminManagement implements OnInit {
     this.editingId.set(null);
     this.showForm.set(true);
     this.form.reset({
-      title: '',
-      description: '',
-      price: 0,
-      category: 'Men',
-      sizes: 'S,M,L',
-      imageUrl: '',
-      stock: 0,
-      isFeatured: false,
+      title: '', description: '', price: 0, category: 'Men', sizes: 'S,M,L',
+      imageUrl: '', stock: 0, isFeatured: false, isNewArrival: false,
+      isCustomizable: false, material: '', fit: 'regular',
+      colorsJson: '[]', variantsJson: '[]', imagesJson: '[]', tags: '',
     });
   }
 
@@ -73,42 +72,51 @@ export class AdminManagement implements OnInit {
     this.editingId.set(product._id);
     this.showForm.set(true);
     this.form.patchValue({
-      title: product.title,
-      description: product.description,
-      price: product.price,
-      category: product.category,
-      sizes: product.sizes.join(','),
-      imageUrl: product.imageUrl,
-      stock: product.stock,
-      isFeatured: product.isFeatured,
+      title: product.title, description: product.description, price: product.price,
+      category: product.category, sizes: product.sizes.join(','), imageUrl: product.imageUrl,
+      stock: product.stock, isFeatured: product.isFeatured,
+      isNewArrival: product.isNewArrival ?? false, isCustomizable: product.isCustomizable ?? false,
+      material: product.material ?? '', fit: product.fit ?? 'regular',
+      colorsJson: JSON.stringify(product.colors ?? [], null, 2),
+      variantsJson: JSON.stringify(product.variants ?? [], null, 2),
+      imagesJson: JSON.stringify(product.images ?? [], null, 2),
+      tags: (product.tags ?? []).join(', '),
     });
   }
 
+  private parseJson<T>(value: string, field: string): T | undefined {
+    if (!value.trim() || value.trim() === '[]') return undefined;
+    try { return JSON.parse(value) as T; }
+    catch { throw new Error(`${field} must contain valid JSON.`); }
+  }
+
   save(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    const v = this.form.getRawValue();
+    let colors: ProductColor[] | undefined;
+    let variants: ProductVariant[] | undefined;
+    let images: ProductImage[] | undefined;
+    try {
+      colors = this.parseJson<ProductColor[]>(v.colorsJson, 'Colors');
+      variants = this.parseJson<ProductVariant[]>(v.variantsJson, 'Variants');
+      images = this.parseJson<ProductImage[]>(v.imagesJson, 'Images');
+    } catch (error) {
+      this.message.set(error instanceof Error ? error.message : 'Invalid JSON fields.');
       return;
     }
 
-    const v = this.form.getRawValue();
     const dto: CreateProductDto = {
-      title: v.title,
-      description: v.description,
-      price: v.price,
-      category: v.category,
-      sizes: v.sizes.split(',').map((s) => s.trim()).filter(Boolean),
-      imageUrl: v.imageUrl,
-      stock: v.stock,
-      isFeatured: v.isFeatured,
+      title: v.title.trim(), description: v.description.trim(), price: v.price,
+      category: v.category, sizes: v.sizes.split(',').map((s) => s.trim()).filter(Boolean),
+      imageUrl: v.imageUrl.trim(), stock: v.stock, isFeatured: v.isFeatured,
+      isNewArrival: v.isNewArrival, isCustomizable: v.isCustomizable,
+      material: v.material.trim(), fit: v.fit, colors, variants, images,
+      tags: v.tags.split(',').map((tag) => tag.trim()).filter(Boolean),
     };
 
     this.saving.set(true);
     const id = this.editingId();
-
-    const request = id
-      ? this.productService.update(id, dto)
-      : this.productService.create(dto);
-
+    const request = id ? this.productService.update(id, dto) : this.productService.create(dto);
     request.subscribe({
       next: () => {
         this.saving.set(false);
@@ -118,19 +126,15 @@ export class AdminManagement implements OnInit {
       },
       error: () => {
         this.saving.set(false);
-        this.message.set('Save failed. Check admin API key and server.');
+        this.message.set('Save failed. Check product details and server validation.');
       },
     });
   }
 
   deleteProduct(id: string): void {
     if (!confirm('Delete this product?')) return;
-
     this.productService.delete(id).subscribe({
-      next: () => {
-        this.message.set('Product deleted.');
-        this.loadProducts();
-      },
+      next: () => { this.message.set('Product deleted.'); this.loadProducts(); },
       error: () => this.message.set('Delete failed.'),
     });
   }

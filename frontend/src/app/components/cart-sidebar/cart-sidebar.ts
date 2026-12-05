@@ -31,11 +31,11 @@ export class CartSidebar {
     this.closed.emit();
   }
 
-  updateQty(productId: string, size: string, quantity: number): void {
-    this.cartService.updateQuantity(productId, size, quantity);
+  updateQty(productId: string, size: string, quantity: number, cartKey?: string): void {
+    this.cartService.updateQuantity(productId, size, quantity, cartKey);
   }
 
-  remove(productId: string, size: string): void {
-    this.cartService.removeItem(productId, size);
+  remove(productId: string, size: string, cartKey?: string): void {
+    this.cartService.removeItem(productId, size, cartKey);
   }
 }

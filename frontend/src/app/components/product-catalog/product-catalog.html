@@ -37,15 +37,22 @@
 
       <div class="catalog-filters">
         <select aria-label="Filter by category" class="catalog-select" [(ngModel)]="categoryFilter" (ngModelChange)="onCategoryChange()">
-          @for (cat of categories; track cat) {
-            <option [value]="cat">{{ cat === 'All' ? 'All categories' : cat }}</option>
-          }
+          @for (cat of categories; track cat) { <option [value]="cat">{{ cat === 'All' ? 'All categories' : cat }}</option> }
         </select>
-        <select aria-label="Sort products by price" class="catalog-select"
-          [ngModel]="sortOption()" (ngModelChange)="sortOption.set($event)">
-          <option value="price-asc">Price: low to high</option>
-          <option value="price-desc">Price: high to low</option>
+        <select aria-label="Filter by size" class="catalog-select" [ngModel]="sizeFilter()" (ngModelChange)="sizeFilter.set($event)">
+          <option value="All">All sizes</option><option value="S">Small</option><option value="M">Medium</option><option value="L">Large</option><option value="XL">XL</option>
         </select>
+        <select aria-label="Filter by color" class="catalog-select" [ngModel]="colorFilter()" (ngModelChange)="colorFilter.set($event)">
+          <option value="All">All colors</option><option value="forest">Forest</option><option value="ivory">Ivory</option><option value="black">Black</option><option value="stone">Stone</option><option value="clay">Clay</option><option value="navy">Navy</option>
+        </select>
+        <input aria-label="Minimum price" class="catalog-select catalog-price-input" type="number" min="0" placeholder="Min Rs"
+          [ngModel]="minPrice() ?? ''" (ngModelChange)="minPrice.set($event === '' ? null : +$event)"/>
+        <input aria-label="Maximum price" class="catalog-select catalog-price-input" type="number" min="0" placeholder="Max Rs"
+          [ngModel]="maxPrice() ?? ''" (ngModelChange)="maxPrice.set($event === '' ? null : +$event)"/>
+        <select aria-label="Sort products by price" class="catalog-select" [ngModel]="sortOption()" (ngModelChange)="sortOption.set($event)">
+          <option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option>
+        </select>
+        <label class="catalog-custom-filter"><input type="checkbox" [ngModel]="customizableOnly()" (ngModelChange)="customizableOnly.set($event)"/> Customizable</label>
       </div>
     </div>
   </section>
@@ -63,12 +70,13 @@
           <article class="product-card">
             <div class="product-card__image-wrap">
               <span class="product-card__hover-line" aria-hidden="true"></span>
-              <img [src]="product.imageUrl" [alt]="product.title" class="product-card__image"
-                loading="lazy" decoding="async" (error)="handleImageError($event)" />
+              <a [routerLink]="['/products', product._id]" [attr.aria-label]="'View ' + product.title">
+                <img [src]="product.imageUrl" [alt]="product.title" class="product-card__image"
+                  loading="lazy" decoding="async" (error)="handleImageError($event)" />
+              </a>
 
-              @if (product.stock === 0) {
-                <span class="product-card__badge">Sold out</span>
-              }
+              @if (product.stock === 0) { <span class="product-card__badge">Sold out</span> }
+              @if (product.isNewArrival) { <span class="product-card__badge product-card__badge--new">New</span> }
 
               @if (product.stock > 0) {
                 <button type="button" (click)="quickAdd(product, $event)" class="product-card__quick-add">
@@ -76,8 +84,19 @@
                 </button>
               }
 
-              @if (expandedCardId() === product._id && product.sizes.length > 1) {
+              @if (expandedCardId() === product._id && (product.sizes.length > 1 || availableColors(product).length > 0)) {
                 <div class="product-card__size-panel" (click)="$event.stopPropagation()">
+                  @if (availableColors(product).length) {
+                    <p class="product-card__size-label">Select color</p>
+                    <div class="product-card__swatches">
+                      @for (color of availableColors(product); track color.code) {
+                        <button type="button" class="product-card__swatch" [style.background]="color.hex"
+                          [class.product-card__swatch--active]="getSelectedColor(product)?.code === color.code"
+                          [attr.aria-label]="color.name" [title]="color.name"
+                          (click)="setSelectedColor(product._id, color.code)"></button>
+                      }
+                    </div>
+                  }
                   <p class="product-card__size-label">Select size</p>
                   <div class="product-card__sizes">
                     @for (size of product.sizes; track size) {
@@ -93,16 +112,17 @@
             </div>
 
             <div class="product-card__info">
-              <h3 class="product-card__title">{{ product.title }}</h3>
+              <h3 class="product-card__title"><a [routerLink]="['/products', product._id]">{{ product.title }}</a></h3>
               <p class="product-card__price">Rs {{ product.price | number }}</p>
               <p class="product-card__meta">{{ sizesLabel(product) }}</p>
-              @if (product.sizes.length > 1) {
-                <div class="product-card__swatches" aria-hidden="true">
-                  @for (size of product.sizes.slice(0, 4); track size) {
-                    <span class="product-card__swatch" [title]="size"></span>
+              @if (availableColors(product).length) {
+                <div class="product-card__swatches" aria-label="Available colors">
+                  @for (color of availableColors(product); track color.code) {
+                    <span class="product-card__swatch" [style.background]="color.hex" [title]="color.name"></span>
                   }
                 </div>
               }
+              @if (product.isCustomizable) { <p class="product-card__meta">Custom Studio available</p> }
             </div>
           </article>
         }

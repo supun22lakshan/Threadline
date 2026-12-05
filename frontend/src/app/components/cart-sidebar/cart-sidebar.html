@@ -13,18 +13,24 @@
     @if ((items$ | async)?.length === 0) {
       <p class="cart-empty">Your bag is empty.</p>
     } @else {
-      @for (item of items$ | async; track item.productId + item.size) {
+      @for (item of items$ | async; track item.cartKey ?? (item.productId + item.size)) {
         <div class="cart-item">
           <img [src]="item.imageUrl" [alt]="item.title" class="cart-item-thumb" (error)="handleImageError($event)" />
           <div>
             <p class="cart-item-name">{{ item.title }}</p>
             <p class="cart-item-size">Size {{ item.size }}</p>
-            <p class="cart-item-price">Rs {{ item.price | number }}</p>
+            @if (item.variantColor && !item.customization) { <p class="cart-item-size">Color: {{ item.variantColor.name }}</p> }
+            @if (item.customization; as custom) {
+              <p class="cart-item-size">Color: {{ custom.color.name }} · {{ custom.placement | titlecase }}</p>
+              @if (custom.designFileName) { <p class="cart-item-size">Artwork: {{ custom.designFileName }}</p> }
+              @if (custom.customFee > 0) { <p class="cart-item-size">Customization: Rs {{ custom.customFee | number }}</p> }
+            }
+            <p class="cart-item-price">Rs {{ (item.price + (item.customization?.customFee ?? 0)) | number }}</p>
             <div class="cart-qty">
-              <button type="button" (click)="updateQty(item.productId, item.size, item.quantity - 1)" class="cart-qty-btn" [disabled]="item.quantity <= 1" aria-label="Decrease quantity">−</button>
+              <button type="button" (click)="updateQty(item.productId, item.size, item.quantity - 1, item.cartKey)" class="cart-qty-btn" [disabled]="item.quantity <= 1" aria-label="Decrease quantity">−</button>
               <span>{{ item.quantity }}</span>
-              <button type="button" (click)="updateQty(item.productId, item.size, item.quantity + 1)" class="cart-qty-btn" [disabled]="item.quantity >= item.maxStock" aria-label="Increase quantity">+</button>
-              <button type="button" (click)="remove(item.productId, item.size)" class="cart-remove">Remove</button>
+              <button type="button" (click)="updateQty(item.productId, item.size, item.quantity + 1, item.cartKey)" class="cart-qty-btn" [disabled]="item.quantity >= item.maxStock" aria-label="Increase quantity">+</button>
+              <button type="button" (click)="remove(item.productId, item.size, item.cartKey)" class="cart-remove">Remove</button>
             </div>
           </div>
         </div>

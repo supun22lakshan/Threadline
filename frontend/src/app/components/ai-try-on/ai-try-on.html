@@ -1,0 +1,70 @@
+<section class="tryon-page">
+  <div class="tryon-intro">
+    <p class="tryon-eyebrow">THREADLINE · STYLE EXPERIMENT</p>
+    <h1>See the style.<br/>Explore the look.</h1>
+    <p>Upload a photo and preview a selected outfit. Results are visual guidance, not a guarantee of fit or size.</p>
+  </div>
+
+  <div class="tryon-layout">
+    <div class="tryon-controls">
+      <label class="tryon-field">
+        <span>01 · Choose an outfit</span>
+        <select [ngModel]="selectedProduct()?._id ?? ''" (ngModelChange)="chooseProduct($event)">
+          @for (product of products(); track product._id) { <option [value]="product._id">{{ product.title }}</option> }
+        </select>
+      </label>
+
+      <label class="tryon-field">
+        <span>02 · Upload your photo</span>
+        <input type="file" accept="image/png,image/jpeg,image/webp" (change)="choosePhoto($event)"/>
+        <small>PNG, JPEG or WebP · Maximum 700 KB</small>
+      </label>
+
+      @if (photoUrl()) {
+        <div class="tryon-photo-thumb"><img [src]="photoUrl()" alt="Your uploaded preview photo"/></div>
+      }
+
+      <label class="tryon-consent">
+        <input type="checkbox" [ngModel]="consent()" (ngModelChange)="consent.set($event)"/>
+        <span>I consent to process this photo for the outfit preview. If an external provider is configured, the photo will be sent to that provider for processing.</span>
+      </label>
+
+      <button type="button" class="tryon-primary" [disabled]="loading()" (click)="generatePreview()">
+        {{ loading() ? 'Preparing preview…' : 'Preview this outfit' }}
+      </button>
+      @if (error()) { <p class="tryon-error" role="alert">{{ error() }}</p> }
+      @if (!isSignedIn) { <a routerLink="/login" class="tryon-signin">Sign in to use outfit preview</a> }
+      <p class="tryon-privacy">ThreadLine does not permanently store your uploaded try-on photo. Avoid uploading sensitive or private images.</p>
+    </div>
+
+    <div class="tryon-result">
+      <p class="tryon-eyebrow">YOUR PREVIEW</p>
+      @if (loading()) {
+        <div class="tryon-placeholder" role="status"><span class="tryon-spinner"></span><p>Preparing your style preview…</p></div>
+      } @else if (result(); as preview) {
+        @if (preview.mode === 'provider' && preview.previewImageUrl) {
+          <div class="tryon-comparison">
+            <figure><img [src]="photoUrl()" alt="Original uploaded photo"/><figcaption>Original</figcaption></figure>
+            <figure><img [src]="preview.previewImageUrl" alt="AI outfit preview"/><figcaption>AI preview</figcaption></figure>
+          </div>
+          <button type="button" class="tryon-secondary" (click)="downloadPreview()">Open / download preview</button>
+        } @else {
+          <div class="tryon-comparison tryon-comparison--demo">
+            <figure><img [src]="photoUrl()" alt="Original uploaded photo"/><figcaption>Your photo</figcaption></figure>
+            <figure><img [src]="selectedProduct()?.imageUrl" [alt]="selectedProduct()?.title ?? 'Selected garment'"/><figcaption>Selected garment</figcaption></figure>
+          </div>
+          <span class="tryon-mode">DEMO SIMULATION</span>
+          <button type="button" class="tryon-secondary" (click)="downloadPreview()">Download demo style board</button>
+        }
+        <p class="tryon-result-note">{{ preview.message }}</p>
+        <button type="button" class="tryon-secondary" (click)="reset()">Reset preview</button>
+      } @else {
+        <div class="tryon-placeholder">
+          <span class="tryon-placeholder__icon">✳</span>
+          <h2>A considered look, before you choose.</h2>
+          <p>Your uploaded photo and selected outfit preview will appear here.</p>
+        </div>
+      }
+    </div>
+  </div>
+</section>
