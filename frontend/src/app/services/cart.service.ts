@@ -19,8 +19,7 @@ export class CartService {
 
   addToCart(product: Product, size: string, quantity = 1): void {
     if (!size || product.stock < 1 || !Number.isInteger(quantity) || quantity < 1) return;
-    const variant = product.variants?.find((item) => item.size === size);
-    const maxStock = variant?.stock ?? product.stock;
+    const maxStock = product.stock;
     const items = [...this.snapshot];
     const existingIndex = items.findIndex((item) => item.productId === product._id && item.size === size && !item.customization);
     const alreadyInCart = items.reduce((sum, item) => item.productId === product._id && item.size === size ? sum + item.quantity : sum, 0);
@@ -32,6 +31,29 @@ export class CartService {
       items[existingIndex] = { ...existing, quantity: existing.quantity + Math.min(quantity, available), maxStock, price: product.price, title: product.title, imageUrl: product.imageUrl };
     } else {
       items.push({ productId: product._id, cartKey: `${product._id}:${size}:standard`, title: product.title, price: product.price, quantity: Math.min(quantity, available), size, imageUrl: product.imageUrl, maxStock });
+    }
+    this.publish(items);
+  }
+
+
+  addVariantToCart(product: Product, size: string, color: { name: string; hex: string; code: string }, quantity = 1): void {
+    const variant = product.variants?.find((item) => item.size === size && item.color.code === color.code);
+    if (!variant || variant.stock < 1 || !Number.isInteger(quantity) || quantity < 1) return;
+    const cartKey = `${product._id}:${variant.sku}`;
+    const existing = this.snapshot.find((item) => item.cartKey === cartKey);
+    const already = existing?.quantity ?? 0;
+    const available = Math.max(0, variant.stock - already);
+    if (available < 1) return;
+    const items = [...this.snapshot];
+    if (existing) {
+      const index = items.findIndex((item) => item.cartKey === cartKey);
+      items[index] = { ...existing, quantity: existing.quantity + Math.min(quantity, available) };
+    } else {
+      items.push({
+        productId: product._id, cartKey, title: product.title, price: product.price,
+        quantity: Math.min(quantity, available), size, imageUrl: product.imageUrl,
+        maxStock: variant.stock, variantSku: variant.sku, variantColor: { ...color },
+      });
     }
     this.publish(items);
   }
@@ -104,6 +126,7 @@ export class CartService {
         !!item && typeof item.productId === 'string' &&
         typeof item.size === 'string' && Number.isInteger(item.quantity) &&
         item.quantity > 0 && Number.isFinite(item.price) && Number.isFinite(item.maxStock) &&
+        (!item.variantColor || (typeof item.variantColor.code === 'string' && /^#[0-9a-fA-F]{6}$/.test(item.variantColor.hex))) &&
         (!item.customization || (typeof item.customization.color?.code === 'string' &&
           Number.isFinite(item.customization.customFee) &&
           ['front', 'back'].includes(item.customization.placement)))
