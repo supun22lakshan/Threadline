@@ -36,10 +36,21 @@
           </div>
         }
       }
-      <div class="checkout-total">
-        <span class="cart-subtotal-label">Subtotal</span>
-        <span>Rs {{ cartTotal$ | async | number }}</span>
-      </div>
+      @if (quoteLoading()) {
+        <p class="checkout-custom-meta">Verifying stock and member pricing…</p>
+      }
+      @if (quote(); as serverQuote) {
+        <div class="checkout-summary-item"><span>Verified subtotal</span><span>Rs {{ serverQuote.pricing.subtotal | number }}</span></div>
+        <div class="checkout-summary-item"><span>{{ serverQuote.tier }} member discount ({{ serverQuote.pricing.discountRate | percent }})</span><span>− Rs {{ serverQuote.pricing.discountAmount | number }}</span></div>
+        <div class="checkout-total"><span class="cart-subtotal-label">Verified total</span><span>Rs {{ serverQuote.pricing.total | number }}</span></div>
+      } @else {
+        <div class="checkout-total">
+          <span class="cart-subtotal-label">Local subtotal</span>
+          <span>Rs {{ cartTotal$ | async | number }}</span>
+        </div>
+        @if (quoteError()) { <p class="checkout-custom-meta">{{ quoteError() }}</p> }
+        @else { <p class="checkout-custom-meta">Sign in to verify stock and member discounts.</p> }
+      }
       <a routerLink="/" class="checkout-back">← Continue shopping</a>
     </aside>
   </div>
