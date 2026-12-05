@@ -40,7 +40,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
 
-          let uri = (process.env.MONGODB_URI || '').trim();
+          let uri = (process.env.MONGODB_URI || '').replace(/\\s+/g, '');
           if (uri.startsWith('MONGODB_URI=')) {
             uri = uri.slice('MONGODB_URI='.length).trim();
           }
