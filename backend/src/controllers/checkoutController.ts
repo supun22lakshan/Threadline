@@ -14,6 +14,7 @@ interface QuoteItemInput {
   quantity: number;
   size: string;
   colorCode?: string;
+  variantSku?: string;
   designAssetId?: string;
   placement?: 'front' | 'back';
 }
@@ -61,6 +62,7 @@ export async function quoteCart(req: AuthRequest, res: Response): Promise<void> 
       let availableStock = product.stock;
       if (product.variants?.length) {
         const variant = product.variants.find((candidate) =>
+          (item.variantSku ? candidate.sku === item.variantSku : candidate.size === item.size) &&
           candidate.size === item.size &&
           (item.colorCode ? candidate.color.code === item.colorCode : true));
         if (!variant) {
@@ -71,7 +73,11 @@ export async function quoteCart(req: AuthRequest, res: Response): Promise<void> 
         availableStock = variant.stock;
       }
 
-      const stockKey = `${product._id}:${variantSku ?? item.size + ':' + (item.colorCode ?? 'legacy')}`;
+      if (item.colorCode && product.colors?.length && !product.colors.some((color) => color.code === item.colorCode)) {
+        res.status(409).json({ message: `Selected color is unavailable for ${product.title}` });
+        return;
+      }
+      const stockKey = `${product._id}:${variantSku ?? 'legacy-stock'}`;
       const totalRequested = (requestedStock.get(stockKey) ?? 0) + item.quantity;
       requestedStock.set(stockKey, totalRequested);
       if (totalRequested > availableStock) {
