@@ -25,6 +25,15 @@ export class CartService {
     if (!size || product.stock < 1 || !Number.isInteger(quantity) || quantity < 1) return;
 
     const items = [...this.snapshot];
+    const quantityInOtherSizes = items.reduce(
+      (sum, item) => item.productId === product._id && item.size !== size
+        ? sum + item.quantity
+        : sum,
+      0
+    );
+    const maxQuantityForSize = Math.max(0, product.stock - quantityInOtherSizes);
+    if (maxQuantityForSize < 1) return;
+
     const existingIndex = items.findIndex(
       (item) => item.productId === product._id && item.size === size
     );
@@ -33,7 +42,7 @@ export class CartService {
       const existing = items[existingIndex];
       items[existingIndex] = {
         ...existing,
-        quantity: Math.min(existing.quantity + quantity, product.stock),
+        quantity: Math.min(existing.quantity + quantity, maxQuantityForSize),
         maxStock: product.stock,
         price: product.price,
         title: product.title,
@@ -44,7 +53,7 @@ export class CartService {
         productId: product._id,
         title: product.title,
         price: product.price,
-        quantity: Math.min(quantity, product.stock),
+        quantity: Math.min(quantity, maxQuantityForSize),
         size,
         imageUrl: product.imageUrl,
         maxStock: product.stock,
@@ -56,9 +65,23 @@ export class CartService {
 
   updateQuantity(productId: string, size: string, quantity: number): void {
     if (!Number.isInteger(quantity) || quantity < 1) return;
+    const target = this.snapshot.find(
+      (item) => item.productId === productId && item.size === size
+    );
+    if (!target) return;
+
+    const quantityInOtherSizes = this.snapshot.reduce(
+      (sum, item) => item.productId === productId && item.size !== size
+        ? sum + item.quantity
+        : sum,
+      0
+    );
+    const maxQuantityForSize = target.maxStock - quantityInOtherSizes;
+    if (maxQuantityForSize < 1) return;
+
     const items = this.snapshot.map((item) =>
       item.productId === productId && item.size === size
-        ? { ...item, quantity: Math.min(quantity, item.maxStock) }
+        ? { ...item, quantity: Math.min(quantity, maxQuantityForSize) }
         : item
     );
     this.publish(items);
