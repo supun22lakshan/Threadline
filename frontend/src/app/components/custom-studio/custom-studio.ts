@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ProductService } from '../../services/product.service';
 import { CartService } from '../../services/cart.service';
 import { AuthService } from '../../services/auth.service';
@@ -17,7 +18,7 @@ const DEFAULT_COLORS: ProductColor[] = [
 
 @Component({
   selector: 'app-custom-studio',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './custom-studio.html',
   styleUrl: './custom-studio.css',
 })
@@ -28,6 +29,7 @@ export class CustomStudio implements OnInit {
   private readonly artworkApi = inject(CustomArtworkService);
 
   protected readonly products = signal<Product[]>([]);
+  protected readonly isSignedIn = this.auth.isLoggedIn();
   protected readonly selectedProduct = signal<Product | null>(null);
   protected readonly selectedColor = signal<ProductColor>(DEFAULT_COLORS[0]);
   protected readonly selectedSize = signal('M');
