@@ -52,11 +52,6 @@ jobs:
             uri = uri.slice(1, -1).trim();
           }
 
-          if (/[\r\n]/.test(uri)) {
-            console.error('THREADLINE_MONGODB_URI contains an unexpected line break.');
-            process.exit(1);
-          }
-
           if (!/^mongodb(?:\+srv)?:\/\//.test(uri)) {
             console.error(
               'THREADLINE_MONGODB_URI must start with mongodb:// or mongodb+srv://. ' +
