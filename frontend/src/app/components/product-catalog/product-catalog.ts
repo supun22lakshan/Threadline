@@ -34,7 +34,7 @@ export class ProductCatalog implements OnInit {
 
   protected readonly displayedProducts = computed(() => {
     let list = [...this.products()];
-    if (this.activeTab() === 'new') list = list.filter((product) => product.isNew || product.isFeatured);
+    if (this.activeTab() === 'new') list = list.filter((product) => product.isNewArrival || product.isFeatured);
     list.sort((a, b) => this.sortOption() === 'price-asc' ? a.price - b.price : b.price - a.price);
     return list;
   });
