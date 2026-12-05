@@ -18,6 +18,15 @@ export class CartSidebar {
   protected readonly items$ = this.cartService.items$;
   protected readonly total$ = this.cartService.total$;
 
+  handleImageError(event: Event): void {
+    const image = event.target as HTMLImageElement;
+    if (image.dataset['fallbackApplied']) return;
+    image.dataset['fallbackApplied'] = 'true';
+    image.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 150"><rect width="120" height="150" fill="#e9e7df"/><path d="M25 95h70" stroke="#9ba99b" stroke-width="3"/><text x="60" y="120" text-anchor="middle" fill="#526456" font-family="Georgia,serif" font-size="10">ThreadLine</text></svg>'
+    );
+  }
+
   close(): void {
     this.closed.emit();
   }
