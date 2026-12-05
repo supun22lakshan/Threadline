@@ -57,6 +57,7 @@ export class ProductCatalog implements OnInit {
     this.route.queryParams.subscribe((params) => {
       const cat = params['category'] as CategoryFilter | undefined;
       this.categoryFilter = cat && this.categories.includes(cat) ? cat : 'All';
+      this.activeTab.set(params['tab'] === 'new' ? 'new' : 'all');
       this.loadProducts();
     });
   }
