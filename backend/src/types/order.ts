@@ -5,6 +5,7 @@ export interface OrderCustomization {
   color: { name: string; hex: string; code: string };
   size: string;
   designUrl?: string;
+  designAssetId?: string;
   placement: 'front' | 'back';
   notes?: string;
   customFee: number;
