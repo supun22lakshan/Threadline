@@ -3,7 +3,7 @@
 }
 
 <aside class="cart-drawer" [class.cart-drawer--open]="open()" [class.cart-drawer--closed]="!open()"
-  role="dialog" aria-modal="true" aria-label="Shopping bag" [attr.aria-hidden]="!open()">
+  role="dialog" aria-modal="true" aria-label="Shopping bag" [attr.aria-hidden]="!open()" [attr.inert]="open() ? null : ''">
   <div class="cart-header">
     <h2 class="cart-title">Your bag</h2>
     <button type="button" (click)="close()" class="cart-close" aria-label="Close shopping bag">✕</button>
