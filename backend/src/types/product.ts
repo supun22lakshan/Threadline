@@ -42,7 +42,7 @@ export interface IProduct {
   images?: ProductImage[];
   material?: string;
   fit?: 'slim' | 'regular' | 'relaxed' | 'oversized';
-  isNew?: boolean;
+  isNewArrival?: boolean;
   isCustomizable?: boolean;
   tags?: string[];
   createdAt?: Date;
@@ -63,7 +63,7 @@ export interface CreateProductDto {
   images?: ProductImage[];
   material?: string;
   fit?: IProduct['fit'];
-  isNew?: boolean;
+  isNewArrival?: boolean;
   isCustomizable?: boolean;
   tags?: string[];
 }
