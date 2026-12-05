@@ -59,6 +59,16 @@ export class CustomStudio implements OnInit {
     });
   }
 
+  availableColors(): ProductColor[] {
+    const colors = this.selectedProduct()?.colors;
+    return colors?.length ? colors : this.colors;
+  }
+
+  availableSizes(): string[] {
+    const sizes = this.selectedProduct()?.sizes;
+    return sizes?.length ? sizes : this.sizes;
+  }
+
   chooseProduct(productId: string): void {
     const product = this.products().find((item) => item._id === productId);
     if (!product) return;
