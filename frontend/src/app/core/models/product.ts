@@ -43,7 +43,7 @@ export interface Product {
   images?: ProductImage[];
   material?: string;
   fit?: 'slim' | 'regular' | 'relaxed' | 'oversized';
-  isNew?: boolean;
+  isNewArrival?: boolean;
   isCustomizable?: boolean;
   tags?: string[];
   createdAt?: string;
