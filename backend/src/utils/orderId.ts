@@ -1,4 +1,5 @@
+import crypto from 'crypto';
+
 export function generateOrderId(): string {
-  const suffix = Math.random().toString(36).substring(2, 8).toUpperCase();
-  return `ORD-${suffix}`;
+  return `ORD-${crypto.randomBytes(12).toString('hex').toUpperCase()}`;
 }
