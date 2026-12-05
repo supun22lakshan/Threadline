@@ -31,23 +31,6 @@ if (payhereMode !== 'sandbox' && payhereMode !== 'live') {
   throw new Error('PAYHERE_MODE must be either sandbox or live');
 }
 
-const payhereMerchantId = isProduction
-  ? requireEnv('PAYHERE_MERCHANT_ID')
-  : optionalEnv('PAYHERE_MERCHANT_ID', '1210001');
-const payhereMerchantSecret = isProduction
-  ? requireEnv('PAYHERE_MERCHANT_SECRET')
-  : optionalEnv('PAYHERE_MERCHANT_SECRET', 'sandbox-secret');
-
-const returnUrl = isProduction
-  ? requireEnv('PAYHERE_RETURN_URL')
-  : optionalEnv('PAYHERE_RETURN_URL', 'http://localhost:4200/checkout/success');
-const cancelUrl = isProduction
-  ? requireEnv('PAYHERE_CANCEL_URL')
-  : optionalEnv('PAYHERE_CANCEL_URL', 'http://localhost:4200/checkout/cancel');
-const notifyUrl = isProduction
-  ? requireEnv('PAYHERE_NOTIFY_URL')
-  : optionalEnv('PAYHERE_NOTIFY_URL', 'http://localhost:5000/api/payments/notify');
-
 if (isProduction && clientUrls.some((url) => url.startsWith('http://localhost'))) {
   throw new Error('CLIENT_URL must contain deployed frontend origin(s) in production');
 }
@@ -58,16 +41,18 @@ export const env = {
   mongodbUri: requireEnv('MONGODB_URI'),
   clientUrls,
   jwtSecret,
+  // Kept as optional configuration while the payment integration is disabled.
+  // The payment routes are not mounted until a real merchant setup is completed.
   payhere: {
     mode: payhereMode,
-    merchantId: payhereMerchantId,
-    merchantSecret: payhereMerchantSecret,
+    merchantId: optionalEnv('PAYHERE_MERCHANT_ID', ''),
+    merchantSecret: optionalEnv('PAYHERE_MERCHANT_SECRET', ''),
     currency: optionalEnv('PAYHERE_CURRENCY', 'LKR'),
     checkoutUrl: payhereMode === 'live'
       ? 'https://www.payhere.lk/pay/checkout'
       : 'https://sandbox.payhere.lk/pay/checkout',
-    returnUrl,
-    cancelUrl,
-    notifyUrl,
+    returnUrl: optionalEnv('PAYHERE_RETURN_URL', ''),
+    cancelUrl: optionalEnv('PAYHERE_CANCEL_URL', ''),
+    notifyUrl: optionalEnv('PAYHERE_NOTIFY_URL', ''),
   },
 } as const;
