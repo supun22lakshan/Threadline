@@ -97,8 +97,12 @@ export class Checkout {
 
     this.paymentService.checkout(payload).subscribe({
       next: (res) => {
-        this.cartService.clearCart();
-        this.paymentService.submitPayHereForm(res.payhere, res.checkoutUrl);
+        try {
+          this.paymentService.submitPayHereForm(res.payhere, res.checkoutUrl);
+        } catch {
+          this.submitting.set(false);
+          this.error.set('Unable to open the payment gateway. Your cart has been kept.');
+        }
       },
       error: (err) => {
         this.submitting.set(false);
