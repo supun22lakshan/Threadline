@@ -5,6 +5,7 @@ import { Checkout } from './components/checkout/checkout';
 import { AdminManagement } from './components/admin-management/admin-management';
 import { Login } from './components/login/login';
 import { Register } from './components/register/register';
+import { LoyaltyClub } from './components/loyalty-club/loyalty-club';
 import { adminGuard } from './guards/admin.guard';
 
 export const routes: Routes = [
@@ -16,6 +17,7 @@ export const routes: Routes = [
     children: [
       { path: '', component: ProductCatalog },
       { path: 'checkout', component: Checkout },
+      { path: 'loyalty', component: LoyaltyClub },
       { path: 'admin', component: AdminManagement, canActivate: [adminGuard] },
     ],
   },
