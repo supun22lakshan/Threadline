@@ -9,7 +9,7 @@
     <div class="tryon-controls">
       <label class="tryon-field">
         <span>01 · Choose an outfit</span>
-        <select [ngModel]="selectedProduct()?._id ?? ''" (ngModelChange)="selectedProduct.set(products().find(p => p._id === $event) ?? null)">
+        <select [ngModel]="selectedProduct()?._id ?? ''" (ngModelChange)="chooseProduct($event)">
           @for (product of products(); track product._id) { <option [value]="product._id">{{ product.title }}</option> }
         </select>
       </label>
