@@ -6,8 +6,9 @@ import type { CreateProductDto, ProductCategory } from '../types/product';
 
 const CATEGORIES: readonly string[] = PRODUCT_CATEGORIES;
 
-function isHttpsUrl(value: unknown): value is string {
+function isAllowedImageUrl(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 2048) return false;
+  if (/^\/assets\/products\/[a-z0-9-]+\.svg$/i.test(value)) return true;
   try { return new URL(value).protocol === 'https:'; } catch { return false; }
 }
 
@@ -25,7 +26,7 @@ function parseProductPayload(value: unknown): CreateProductDto | null {
   if (!title || title.length > 120 ||
       !description || description.length > 2000 ||
       !CATEGORIES.includes(String(category)) ||
-      !isHttpsUrl(imageUrl) ||
+      !isAllowedImageUrl(imageUrl) ||
       !Number.isFinite(price) || price <= 0 || price > 100000000 ||
       !Number.isInteger(stock) || stock < 0 || stock > 100000 ||
       !Array.isArray(sizes) || sizes.length < 1 || sizes.length > 12 ||
@@ -52,7 +53,7 @@ function parseProductPayload(value: unknown): CreateProductDto | null {
   const images = body['images'];
   if (images !== undefined && (!Array.isArray(images) || images.length > 20 ||
       !images.every((image) => !!image && typeof image === 'object' &&
-        isHttpsUrl(image.url) && typeof image.alt === 'string' &&
+        isAllowedImageUrl(image.url) && typeof image.alt === 'string' &&
         ['front', 'back', 'side', 'detail', 'lifestyle'].includes(image.view)))) return null;
 
   const fit = body['fit'];
