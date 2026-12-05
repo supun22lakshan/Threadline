@@ -14,7 +14,7 @@ services:
       - key: PORT
         value: 10000
       - key: CLIENT_URL
-        value: https://threadline-store.vercel.app
+        sync: false
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET
@@ -32,8 +32,8 @@ services:
       - key: PAYHERE_CURRENCY
         value: LKR
       - key: PAYHERE_RETURN_URL
-        value: https://threadline-store.vercel.app/checkout/success
+        sync: false
       - key: PAYHERE_CANCEL_URL
-        value: https://threadline-store.vercel.app/checkout/cancel
+        sync: false
       - key: PAYHERE_NOTIFY_URL
-        value: https://threadline-api.onrender.com/api/payments/notify
+        sync: false
