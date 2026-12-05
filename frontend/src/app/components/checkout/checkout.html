@@ -1,15 +1,11 @@
 <section class="tl-container checkout-page">
   <div class="checkout-header">
-    <p class="admin-kicker">Secure checkout</p>
+    <p class="admin-kicker">Checkout preview</p>
     <h1 class="checkout-title">Complete your order</h1>
   </div>
 
-  @if (error()) {
-    <p class="catalog-error" style="margin-top: 1.5rem">{{ error() }}</p>
-  }
-
   <div class="checkout-grid">
-    <form [formGroup]="form" (ngSubmit)="submit()">
+    <form [formGroup]="form">
       <div class="checkout-card">
         <h2 class="checkout-card-title">Contact &amp; billing</h2>
         <div class="checkout-fields checkout-fields--2">
@@ -76,15 +72,15 @@
 
       <div class="checkout-card" style="margin-top: 1.5rem">
         <h2 class="checkout-card-title">Payment</h2>
-        <p class="payment-option-desc">Secure card payment through PayHere Sandbox. No card details are entered or stored on this website.</p>
+        <p class="payment-option-desc">Online payments are coming soon. Payment processing is not enabled yet, and no payment details are collected or stored.</p>
         <div class="payment-card-icons">
           <img src="https://img.icons8.com/color/48/000000/visa.png" alt="Visa" width="32" />
           <img src="https://img.icons8.com/color/48/000000/mastercard.png" alt="Mastercard" width="32" />
         </div>
       </div>
 
-      <button type="submit" [disabled]="submitting()" class="btn-primary" style="width: 100%; margin-top: 1.5rem">
-        {{ submitting() ? 'Processing…' : 'Continue to PayHere' }}
+      <button type="button" disabled class="btn-primary" style="width: 100%; margin-top: 1.5rem; opacity: 0.65; cursor: not-allowed">
+        Payments coming soon
       </button>
     </form>
 
