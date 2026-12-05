@@ -25,23 +25,22 @@ export class ProductCatalog implements OnInit {
   protected readonly products = signal<Product[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
-  protected readonly activeTab = signal<CatalogTab>('new');
+  protected readonly activeTab = signal<CatalogTab>('all');
+  protected readonly sortOption = signal<SortOption>('price-asc');
   protected readonly expandedCardId = signal<string | null>(null);
 
   protected categoryFilter: CategoryFilter = 'All';
-  protected sortOption: SortOption = 'price-asc';
   protected selectedSizes = new Map<string, string>();
 
   protected readonly displayedProducts = computed(() => {
     let list = [...this.products()];
 
     if (this.activeTab() === 'new') {
-      list = list.filter((p) => p.isFeatured);
-      if (!list.length) list = [...this.products()];
+      list = list.filter((product) => product.isFeatured);
     }
 
     list.sort((a, b) =>
-      this.sortOption === 'price-asc' ? a.price - b.price : b.price - a.price
+      this.sortOption() === 'price-asc' ? a.price - b.price : b.price - a.price
     );
     return list;
   });
@@ -51,9 +50,7 @@ export class ProductCatalog implements OnInit {
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
       const cat = params['category'] as CategoryFilter | undefined;
-      if (cat && this.categories.includes(cat)) {
-        this.categoryFilter = cat;
-      }
+      this.categoryFilter = cat && this.categories.includes(cat) ? cat : 'All';
       this.loadProducts();
     });
   }
@@ -62,12 +59,24 @@ export class ProductCatalog implements OnInit {
     this.activeTab.set(tab);
   }
 
+  scrollToCollection(): void {
+    document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  handleImageError(event: Event): void {
+    const image = event.target as HTMLImageElement;
+    if (image.dataset['fallbackApplied']) return;
+    image.dataset['fallbackApplied'] = 'true';
+    image.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><rect width="600" height="800" fill="#e9e7df"/><path d="M180 500c50-110 190-110 240 0" fill="none" stroke="#9ba99b" stroke-width="8" stroke-linecap="round"/><circle cx="300" cy="310" r="70" fill="none" stroke="#9ba99b" stroke-width="8"/><text x="300" y="650" text-anchor="middle" fill="#526456" font-family="Georgia,serif" font-size="34">ThreadLine</text></svg>'
+    );
+  }
+
   onCategoryChange(): void {
     this.router.navigate([], {
       queryParams: { category: this.categoryFilter === 'All' ? null : this.categoryFilter },
       queryParamsHandling: 'merge',
     });
-    this.loadProducts();
   }
 
   loadProducts(): void {
@@ -76,15 +85,15 @@ export class ProductCatalog implements OnInit {
     this.productService.getAll(this.categoryFilter).subscribe({
       next: (data) => {
         this.products.set(data);
-        data.forEach((p) => {
-          if (!this.selectedSizes.has(p._id) && p.sizes.length) {
-            this.selectedSizes.set(p._id, p.sizes[0]);
+        data.forEach((product) => {
+          if (!this.selectedSizes.has(product._id) && product.sizes.length) {
+            this.selectedSizes.set(product._id, product.sizes[0]);
           }
         });
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('Unable to load products. Is the API running?');
+        this.error.set('Unable to load products. Please refresh the page or try again shortly.');
         this.loading.set(false);
       },
     });
@@ -115,7 +124,7 @@ export class ProductCatalog implements OnInit {
   }
 
   sizesLabel(product: Product): string {
-    const n = product.sizes.length;
-    return n === 1 ? '1 size available' : `${n} sizes available`;
+    const count = product.sizes.length;
+    return count === 1 ? '1 size available' : `${count} sizes available`;
   }
 }

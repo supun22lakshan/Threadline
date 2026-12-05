@@ -1,54 +1,69 @@
 # ThreadLine — Fashion E-commerce Platform
 
-ThreadLine is a full-stack fashion e-commerce application built with Angular, Node.js, Express, TypeScript and MongoDB. Customers can explore products, manage a persistent shopping cart, create an account and check out through PayHere Sandbox. Administrators can manage the product catalogue and inventory.
+ThreadLine is a full-stack fashion storefront for clothing and everyday accessories. It combines a responsive Angular shopping experience with a TypeScript/Express API and MongoDB-backed product inventory.
 
-## Features
+**Live storefront:** https://threadline-kappa-three.vercel.app  
+**Backend health:** https://threadline-api-xc04.onrender.com/api/health  
+**Source code:** https://github.com/supun22lakshan/Threadline
 
-### Customer experience
-- Responsive clothing and accessories catalogue
-- Browse by category and sort products by price
-- Product sizes, stock availability and featured items
-- Shopping cart with quantity controls and browser persistence
+> **Current launch status:** Product browsing, accounts, catalogue management and the persistent shopping bag are available. Online payment processing is intentionally disabled; checkout is currently an availability notice and does not collect personal or payment details.
+
+## Highlights
+
+### Storefront
+- Responsive catalogue for Men, Women and Accessories
+- Featured arrivals and complete product collection views
+- Category filtering and reactive price sorting
+- Product sizes and stock availability
+- Quick-add shopping bag with quantity controls
+- Persistent cart stored in the browser
+- Branded image fallbacks when an external product image is unavailable
+- Responsive navigation for desktop and mobile
+
+### Accounts and administration
 - Customer registration and login
-- Billing and delivery address collection
-- PayHere Sandbox checkout
-- Payment confirmation based on the server-to-server notification, not the browser return page
-- Cart is cleared only after the backend confirms successful payment
+- JWT-authenticated API requests
+- Role-protected administrator routes
+- Product creation, editing and deletion
+- Inventory, featured-product and low-stock overview
+- Server-side product input validation
 
-### Administration
-- JWT-protected administrator access
-- Create, edit and delete products
-- Manage product prices, sizes, images, featured status and stock
-- Server-side validation for product data
-
-### Payment and order safeguards
-- Product prices are reloaded from MongoDB during checkout; browser-submitted prices are not trusted
-- Product IDs, quantities, sizes and stock are validated by the API
-- PayHere notification signature, merchant ID, amount and currency are verified
-- Repeated payment notifications are handled idempotently
-- Stock is deducted only after a verified successful payment
-- Paid orders with a stock conflict are marked for manual fulfilment review
+### Reliability and safeguards
+- Product prices and stock are read from the database by the API
+- Product IDs, quantities, sizes and stock are validated server-side in the order workflow
+- Payment routes return an unavailable response while online payments remain disabled
+- Product seeding is idempotent and updates sample image URLs without overwriting existing stock, prices or other catalogue fields
+- GitHub Actions checks backend and frontend production builds and tests
 
 ## Technology Stack
 
 | Area | Technologies |
 |---|---|
-| Frontend | Angular 21, TypeScript, Tailwind CSS |
+| Frontend | Angular, TypeScript, HTML, CSS |
 | Backend | Node.js, Express.js, TypeScript |
 | Database | MongoDB Atlas, Mongoose |
 | Authentication | JSON Web Tokens, bcrypt |
-| Payments | PayHere Sandbox |
-| Deployment | Vercel (frontend), Render (backend) |
+| Deployment | Vercel, Render |
 | CI | GitHub Actions |
 
 ## Repository Structure
 
 ```text
 Threadline/
-├── backend/                 # Express API, models and business logic
-├── frontend/                # Angular application
-├── .github/workflows/       # CI build checks
-├── render.yaml              # Render deployment blueprint
+├── backend/
+│   ├── src/controllers/       # API controllers
+│   ├── src/models/            # MongoDB models
+│   ├── src/routes/            # API routes
+│   ├── src/middleware/        # Authentication and authorization
+│   └── src/scripts/           # Product and admin seed scripts
+├── frontend/
+│   └── src/app/
+│       ├── components/        # Storefront, cart, account and admin UI
+│       ├── services/          # API, auth and cart services
+│       ├── core/models/       # Frontend data models
+│       └── guards/            # Route guards
+├── .github/workflows/         # CI and manual product seeding
+├── render.yaml                # Render deployment blueprint
 └── README.md
 ```
 
@@ -57,8 +72,7 @@ Threadline/
 ### Requirements
 - Node.js 22
 - npm
-- MongoDB Atlas database (or local MongoDB)
-- PayHere Sandbox merchant credentials for payment testing
+- MongoDB Atlas or a local MongoDB instance
 
 ### 1. Backend
 
@@ -67,7 +81,7 @@ cd backend
 npm ci
 ```
 
-Create `.env` from `.env.example` and configure MongoDB, JWT and PayHere values.
+Create a private `.env` file using `.env.example`. Configure at least `MONGODB_URI` and a strong `JWT_SECRET`.
 
 ```bash
 npm run dev
@@ -81,9 +95,9 @@ The API starts at `http://localhost:5000`.
 npm run seed
 ```
 
-The seed script inserts missing sample products and preserves existing catalogue records and stock. It does not delete the current catalogue.
+The seed script inserts missing sample products and synchronizes their image URLs. Existing product prices, stock, sizes and other catalogue fields are preserved.
 
-### 3. Create the administrator (one time)
+### 3. Create an administrator (one time)
 
 Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the backend environment, then run:
 
@@ -91,7 +105,7 @@ Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the backend environment, then run:
 npm run seed:admin
 ```
 
-Use a unique password with at least 12 characters. The script will not reset an existing administrator's password.
+Use a unique, strong password. The script does not reset an existing administrator's password.
 
 ### 4. Frontend
 
@@ -113,43 +127,46 @@ Important settings:
 - `MONGODB_URI`: MongoDB connection string
 - `JWT_SECRET`: long, random secret (at least 32 characters in production)
 - `CLIENT_URL`: allowed frontend origin; multiple origins may be comma-separated
-- `PAYHERE_MODE`: `sandbox` for testing or `live` only after merchant setup
-- `PAYHERE_MERCHANT_ID` and `PAYHERE_MERCHANT_SECRET`
-- `PAYHERE_RETURN_URL`, `PAYHERE_CANCEL_URL`, `PAYHERE_NOTIFY_URL`
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: used only by the one-time administrator seed script
 
-Production mode refuses missing payment credentials, missing callback URLs, a weak JWT secret, and localhost frontend origins.
+Never commit `.env` files or publish database credentials, JWT secrets or administrator passwords.
 
-Never commit `.env` files or publish database credentials, JWT secrets, admin passwords or payment merchant secrets.
+## Build and Test
 
-## Build and CI
-
-Run backend build:
+Backend:
 
 ```bash
 cd backend
 npm ci
 npm run build
+npm test
 ```
 
-Run Angular production build:
+Frontend:
 
 ```bash
 cd frontend
 npm ci
 npm run build -- --configuration production
+npm run test -- --watch=false
 ```
 
-GitHub Actions runs both production builds for pushes to the production-readiness branch and pull requests targeting `main`.
+GitHub Actions runs backend and Angular checks for pull requests targeting `main`.
 
 ## Deployment
 
-- The Render blueprint is in `render.yaml`. Create the backend service from this blueprint and enter the private environment values in Render.
-- The Angular production build uses `frontend/src/environments/environment.production.ts`.
-- Vercel settings should use `frontend` as the Root Directory. The Vercel configuration sets the Angular output directory and SPA route fallback.
-- After the Render service is created, confirm its actual service URL and update the production Angular API URL and PayHere notification URL if the generated domain differs.
-- Configure the actual Vercel production domain in Render's `CLIENT_URL`.
-- Keep PayHere in Sandbox until the deployed checkout and notification flow has been tested end to end.
+- **Frontend:** Vercel, with `frontend` as the root directory.
+- **Backend:** Render, configured through `render.yaml`.
+- Set private environment variables in the hosting dashboards; do not commit them.
+- Set the backend `CLIENT_URL` to the exact deployed frontend origin.
+- Confirm the backend health endpoint after each production deployment.
+- Run the manual `Seed ThreadLine Products` workflow only when intentionally synchronizing the sample catalogue.
 
-## Current Project Status
+## Future Improvements
 
-The production-readiness work is being developed on `feature/production-readiness`. It must pass the CI build checks and deployed smoke tests before it is merged into `main` or presented as a live production application.
+- Integrate online payments only after a separate secure end-to-end payment implementation and production verification.
+- Continue expanding the catalogue and improving the customer shopping experience.
+
+---
+
+Built as a full-stack portfolio project using Angular, Node.js, Express, TypeScript and MongoDB.

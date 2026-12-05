@@ -8,7 +8,7 @@ const seedProducts = [
     price: 4500,
     category: 'Men' as const,
     sizes: ['S', 'M', 'L', 'XL'],
-    imageUrl: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600',
+    imageUrl: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800&q=85',
     stock: 25,
     isFeatured: true,
   },
@@ -18,7 +18,7 @@ const seedProducts = [
     price: 6200,
     category: 'Women' as const,
     sizes: ['XS', 'S', 'M', 'L'],
-    imageUrl: 'https://images.unsplash.com/photo-1572804013309-59a88b7e03d9?w=600',
+    imageUrl: 'https://images.unsplash.com/photo-1747396206869-75ea57b325ce?w=900&q=85',
     stock: 18,
     isFeatured: true,
   },
@@ -28,7 +28,7 @@ const seedProducts = [
     price: 2800,
     category: 'Accessories' as const,
     sizes: ['32', '34', '36', '38'],
-    imageUrl: 'https://images.unsplash.com/photo-1624222247344-550fb60583fd?w=600',
+    imageUrl: 'https://images.unsplash.com/photo-1603805752838-aa579d77da72?w=900&q=85',
     stock: 40,
     isFeatured: false,
   },
@@ -38,7 +38,7 @@ const seedProducts = [
     price: 3900,
     category: 'Men' as const,
     sizes: ['30', '32', '34', '36'],
-    imageUrl: 'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=600',
+    imageUrl: 'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=800&q=85',
     stock: 30,
     isFeatured: false,
   },
@@ -48,7 +48,7 @@ const seedProducts = [
     price: 3500,
     category: 'Women' as const,
     sizes: ['One Size'],
-    imageUrl: 'https://images.unsplash.com/photo-1520903923143-35206c1740a0?w=600',
+    imageUrl: 'https://images.unsplash.com/photo-1737098150410-a82d4950ef16?w=900&q=85',
     stock: 22,
     isFeatured: true,
   },
@@ -58,7 +58,7 @@ const seedProducts = [
     price: 2200,
     category: 'Accessories' as const,
     sizes: ['One Size'],
-    imageUrl: 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=600',
+    imageUrl: 'https://images.unsplash.com/photo-1548863227-3af567fc3b27?w=900&q=85',
     stock: 50,
     isFeatured: false,
   },
@@ -66,20 +66,30 @@ const seedProducts = [
 
 async function seed(): Promise<void> {
   await connectDatabase();
-  const result = await Product.bulkWrite(
-    seedProducts.map((product) => ({
+
+  const operations = seedProducts.map((product) => {
+    const { imageUrl, ...insertFields } = product;
+    return {
       updateOne: {
         filter: { title: product.title },
-        update: { $setOnInsert: product },
+        update: {
+          $set: { imageUrl },
+          $setOnInsert: insertFields,
+        },
         upsert: true,
       },
-    }))
+    };
+  });
+
+  const result = await Product.bulkWrite(operations);
+  console.log(
+    `Catalogue image sync completed. Inserted ${result.upsertedCount} missing products and updated ${result.modifiedCount} existing image records.`
   );
-  console.log(`Seed completed. Inserted ${result.upsertedCount} new products; existing products were preserved.`);
   await Product.db.close();
 }
 
-seed().catch((err) => {
+seed().catch(async (err) => {
   console.error(err);
+  await Product.db.close().catch(() => undefined);
   process.exit(1);
 });

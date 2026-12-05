@@ -1,32 +1,48 @@
 <div>
+  <section class="store-hero" aria-labelledby="store-hero-title">
+    <div class="store-hero__copy">
+      <p class="store-hero__eyebrow">ThreadLine · The new season edit</p>
+      <h1 id="store-hero-title" class="store-hero__title">Everyday pieces.<br />Elevated style.</h1>
+      <p class="store-hero__text">Thoughtfully selected essentials and timeless accessories, made to bring a little more intention to every outfit.</p>
+      <button type="button" class="store-hero__cta" (click)="scrollToCollection()">Explore the collection</button>
+    </div>
+    <img
+      class="store-hero__image"
+      src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1400&q=85"
+      alt="Fashion editorial featuring a curated seasonal collection"
+      (error)="handleImageError($event)"
+    />
+  </section>
+
+  <section class="tl-container collection-intro" aria-labelledby="collection-title">
+    <div>
+      <p class="collection-intro__eyebrow">Curated for your wardrobe</p>
+      <h2 id="collection-title" class="collection-intro__title">The collection</h2>
+    </div>
+    <p class="collection-intro__note">Considered design. Effortless everyday wear.</p>
+  </section>
+
   <section class="tl-container catalog-toolbar">
     <div class="catalog-toolbar-inner">
-      <div class="catalog-tabs">
-        <button
-          type="button"
-          (click)="setTab('new')"
-          class="catalog-tab"
-          [class.catalog-tab--active]="activeTab() === 'new'"
-        >
+      <div class="catalog-tabs" role="group" aria-label="Product collection">
+        <button type="button" (click)="setTab('new')" class="catalog-tab"
+          [class.catalog-tab--active]="activeTab() === 'new'" [attr.aria-pressed]="activeTab() === 'new'">
           New arrivals
         </button>
-        <button
-          type="button"
-          (click)="setTab('all')"
-          class="catalog-tab"
-          [class.catalog-tab--active]="activeTab() === 'all'"
-        >
+        <button type="button" (click)="setTab('all')" class="catalog-tab"
+          [class.catalog-tab--active]="activeTab() === 'all'" [attr.aria-pressed]="activeTab() === 'all'">
           All products
         </button>
       </div>
 
       <div class="catalog-filters">
-        <select class="catalog-select" [(ngModel)]="categoryFilter" (ngModelChange)="onCategoryChange()">
+        <select aria-label="Filter by category" class="catalog-select" [(ngModel)]="categoryFilter" (ngModelChange)="onCategoryChange()">
           @for (cat of categories; track cat) {
             <option [value]="cat">{{ cat === 'All' ? 'All categories' : cat }}</option>
           }
         </select>
-        <select class="catalog-select" [(ngModel)]="sortOption">
+        <select aria-label="Sort products by price" class="catalog-select"
+          [ngModel]="sortOption()" (ngModelChange)="sortOption.set($event)">
           <option value="price-asc">Price: low to high</option>
           <option value="price-desc">Price: high to low</option>
         </select>
@@ -36,9 +52,9 @@
 
   <section id="catalog" class="tl-container catalog-section">
     @if (loading()) {
-      <p class="catalog-status">Loading collection…</p>
+      <p class="catalog-status" role="status">Loading collection…</p>
     } @else if (error()) {
-      <p class="catalog-error">{{ error() }}</p>
+      <p class="catalog-error" role="alert">{{ error() }}</p>
     } @else if (!displayedProducts().length) {
       <p class="catalog-status">No products in this collection.</p>
     } @else {
@@ -47,7 +63,8 @@
           <article class="product-card">
             <div class="product-card__image-wrap">
               <span class="product-card__hover-line" aria-hidden="true"></span>
-              <img [src]="product.imageUrl" [alt]="product.title" class="product-card__image" />
+              <img [src]="product.imageUrl" [alt]="product.title" class="product-card__image"
+                loading="lazy" decoding="async" (error)="handleImageError($event)" />
 
               @if (product.stock === 0) {
                 <span class="product-card__badge">Sold out</span>
@@ -64,12 +81,9 @@
                   <p class="product-card__size-label">Select size</p>
                   <div class="product-card__sizes">
                     @for (size of product.sizes; track size) {
-                      <button
-                        type="button"
+                      <button type="button"
                         (click)="setSelectedSize(product._id, size); addToCart(product); expandedCardId.set(null)"
-                        class="size-btn"
-                        [class.size-btn--active]="getSelectedSize(product) === size"
-                      >
+                        class="size-btn" [class.size-btn--active]="getSelectedSize(product) === size">
                         {{ size }}
                       </button>
                     }
@@ -79,7 +93,7 @@
             </div>
 
             <div class="product-card__info">
-              <h2 class="product-card__title">{{ product.title }}</h2>
+              <h3 class="product-card__title">{{ product.title }}</h3>
               <p class="product-card__price">Rs {{ product.price | number }}</p>
               <p class="product-card__meta">{{ sizesLabel(product) }}</p>
               @if (product.sizes.length > 1) {

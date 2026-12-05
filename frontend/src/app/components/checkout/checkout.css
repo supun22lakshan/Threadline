@@ -1,51 +1,38 @@
-/* Uses global .field-input from styles.css */
-
-.payment-methods {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  margin-top: 1rem;
+/* Checkout-specific refinements; shared layout tokens live in global.css. */
+.checkout-page { padding-top: 3rem; padding-bottom: 4rem; }
+.checkout-intro {
+  max-width: 680px;
+  margin: 1rem 0 0;
+  color: var(--tl-text-muted, #73796f);
+  line-height: 1.75;
 }
-
-.payment-option {
-  display: block;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
+.checkout-grid { align-items: start; }
+.checkout-card {
+  border-color: var(--tl-border, #e6e1d7);
+  border-radius: 3px;
+  background: #fffefa;
 }
-
-.payment-option:hover {
-  background-color: #f9fafb;
+.checkout-card-title,
+.checkout-title { color: var(--tl-forest-dark, #17372c); }
+.checkout-status-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 1.25rem;
+  border-radius: 50%;
+  background: #e9eee6;
+  color: var(--tl-forest, #254b3d);
+  font-size: 1.25rem;
 }
-
-.payment-option--active {
-  border-color: #000;
-  background-color: #f8fafc;
+.checkout-status-copy {
+  max-width: 34rem;
+  color: var(--tl-text-muted, #73796f);
+  line-height: 1.7;
 }
-
-.payment-option-header {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.payment-option-title {
-  font-weight: 500;
-  color: #111827;
-}
-
-.payment-card-icons {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-  margin-left: 1.75rem;
-}
-
-.payment-option-desc {
-  font-size: 0.875rem;
-  color: #6b7280;
-  margin-top: 0.25rem;
-  margin-left: 1.75rem;
+.checkout-continue { margin-top: 1rem; }
+.checkout-total { color: var(--tl-forest-dark, #17372c); }
+@media (max-width: 639px) {
+  .checkout-page { padding-top: 2rem; }
+  .checkout-card { padding: 1.25rem; }
 }

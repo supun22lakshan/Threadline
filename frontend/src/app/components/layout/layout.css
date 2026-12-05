@@ -1,7 +1,14 @@
 :host {
   display: block;
   min-height: 100vh;
-  background: #fff;
-  color: #000;
-  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--tl-bg, #f8f6f1);
+  color: var(--tl-text, #202820);
+  font-family: var(--tl-font-sans, system-ui, sans-serif);
+}
+
+.tl-page { min-height: 100vh; }
+.tl-main { min-height: 55vh; }
+
+@media (max-width: 639px) {
+  .tl-nav-actions .nav-link { font-size: 9px; letter-spacing: .08em; }
 }
