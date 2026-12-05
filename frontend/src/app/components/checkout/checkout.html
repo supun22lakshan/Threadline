@@ -1,99 +1,37 @@
 <section class="tl-container checkout-page">
   <div class="checkout-header">
-    <p class="admin-kicker">Checkout preview</p>
-    <h1 class="checkout-title">Complete your order</h1>
+    <p class="admin-kicker">Checkout</p>
+    <h1 class="checkout-title">Your order summary</h1>
+    <p class="checkout-intro">
+      Online payments are not available yet. Your cart is saved while we prepare secure checkout.
+      No personal or payment details are collected on this page.
+    </p>
   </div>
 
   <div class="checkout-grid">
-    <form [formGroup]="form">
-      <div class="checkout-card">
-        <h2 class="checkout-card-title">Contact &amp; billing</h2>
-        <div class="checkout-fields checkout-fields--2">
-          <div class="checkout-field">
-            <label>First name</label>
-            <input formControlName="firstName" class="field-input" />
-          </div>
-          <div class="checkout-field">
-            <label>Last name</label>
-            <input formControlName="lastName" class="field-input" />
-          </div>
-        </div>
-        <div class="checkout-fields checkout-fields--2" style="margin-top: 1rem">
-          <div class="checkout-field">
-            <label>Email</label>
-            <input type="email" formControlName="email" class="field-input" />
-          </div>
-          <div class="checkout-field">
-            <label>Phone</label>
-            <input formControlName="phone" class="field-input" />
-          </div>
-        </div>
-        <div class="checkout-field" style="margin-top: 1rem">
-          <label>Billing address</label>
-          <input formControlName="address" class="field-input" />
-        </div>
-        <div class="checkout-fields checkout-fields--2" style="margin-top: 1rem">
-          <div class="checkout-field">
-            <label>City</label>
-            <input formControlName="city" class="field-input" />
-          </div>
-          <div class="checkout-field">
-            <label>Country</label>
-            <input formControlName="country" class="field-input" />
-          </div>
-        </div>
-      </div>
+    <section class="checkout-card" aria-labelledby="checkout-status-title">
+      <div class="checkout-status-icon" aria-hidden="true">↗</div>
+      <h2 id="checkout-status-title" class="checkout-card-title">Secure checkout is coming soon</h2>
+      <p class="checkout-status-copy">
+        You can continue exploring the collection. Your selected items will remain in your shopping bag on this device.
+      </p>
+      <a routerLink="/" class="btn-primary checkout-continue">Continue shopping</a>
+    </section>
 
-      <div class="checkout-card" style="margin-top: 1.5rem">
-        <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer">
-          <input
-            type="checkbox"
-            [checked]="shipToDifferent()"
-            (change)="toggleDifferentAddress($any($event.target).checked)"
-          />
-          <span>Ship to a different delivery address</span>
-        </label>
-
-        <div
-          class="checkout-delivery-panel"
-          [class.checkout-delivery-panel--open]="shipToDifferent()"
-          [class.checkout-delivery-panel--closed]="!shipToDifferent()"
-        >
-          <div class="checkout-field">
-            <label>Delivery address</label>
-            <input formControlName="shippingAddress" class="field-input" />
+    <aside class="checkout-card" aria-labelledby="order-summary-title">
+      <h2 id="order-summary-title" class="checkout-card-title">Order summary</h2>
+      @if ((cartItems$ | async)?.length === 0) {
+        <p class="cart-empty">Your bag is currently empty.</p>
+      } @else {
+        @for (item of cartItems$ | async; track item.productId + item.size) {
+          <div class="checkout-summary-item">
+            <span>{{ item.title }} ({{ item.size }}) × {{ item.quantity }}</span>
+            <span>Rs {{ item.price * item.quantity | number }}</span>
           </div>
-          <div class="checkout-field">
-            <label>Delivery city</label>
-            <input formControlName="shippingCity" class="field-input" />
-          </div>
-        </div>
-      </div>
-
-      <div class="checkout-card" style="margin-top: 1.5rem">
-        <h2 class="checkout-card-title">Payment</h2>
-        <p class="payment-option-desc">Online payments are coming soon. Payment processing is not enabled yet, and no payment details are collected or stored.</p>
-        <div class="payment-card-icons">
-          <img src="https://img.icons8.com/color/48/000000/visa.png" alt="Visa" width="32" />
-          <img src="https://img.icons8.com/color/48/000000/mastercard.png" alt="Mastercard" width="32" />
-        </div>
-      </div>
-
-      <button type="button" disabled class="btn-primary" style="width: 100%; margin-top: 1.5rem; opacity: 0.65; cursor: not-allowed">
-        Payments coming soon
-      </button>
-    </form>
-
-    <aside class="checkout-card">
-      <h2 class="checkout-card-title">Order summary</h2>
-      @for (item of cartItems$ | async; track item.productId + item.size) {
-        <div class="checkout-summary-item">
-          <span>{{ item.title }} ({{ item.size }}) × {{ item.quantity }}</span>
-          <span>Rs {{ item.price * item.quantity | number }}</span>
-        </div>
+        }
       }
       <div class="checkout-total">
-        <span class="cart-subtotal-label">Total</span>
+        <span class="cart-subtotal-label">Subtotal</span>
         <span>Rs {{ cartTotal$ | async | number }}</span>
       </div>
       <a routerLink="/" class="checkout-back">← Continue shopping</a>
