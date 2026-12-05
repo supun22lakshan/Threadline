@@ -7,6 +7,7 @@ import { Login } from './components/login/login';
 import { Register } from './components/register/register';
 import { LoyaltyClub } from './components/loyalty-club/loyalty-club';
 import { CustomStudio } from './components/custom-studio/custom-studio';
+import { AiTryOn } from './components/ai-try-on/ai-try-on';
 import { adminGuard } from './guards/admin.guard';
 
 export const routes: Routes = [
@@ -20,6 +21,7 @@ export const routes: Routes = [
       { path: 'checkout', component: Checkout },
       { path: 'loyalty', component: LoyaltyClub },
       { path: 'custom-studio', component: CustomStudio },
+      { path: 'ai-try-on', component: AiTryOn },
       { path: 'admin', component: AdminManagement, canActivate: [adminGuard] },
     ],
   },
