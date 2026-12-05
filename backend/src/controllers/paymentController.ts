@@ -214,6 +214,14 @@ export async function paymentNotify(req: Request, res: Response): Promise<void> 
       return;
     }
 
+    // PayHere status 0 means the payment is still pending. Do not turn a
+    // pending order into a failed order; a later status 2 notification may
+    // still confirm the same payment.
+    if (statusCode === '0') {
+      res.status(200).send('OK');
+      return;
+    }
+
     const session = await mongoose.startSession();
     try {
       await session.withTransaction(async () => {
