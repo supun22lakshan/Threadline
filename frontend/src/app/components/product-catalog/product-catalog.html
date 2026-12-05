@@ -41,7 +41,8 @@
             <option [value]="cat">{{ cat === 'All' ? 'All categories' : cat }}</option>
           }
         </select>
-        <select aria-label="Sort products by price" class="catalog-select" [(ngModel)]="sortOption">
+        <select aria-label="Sort products by price" class="catalog-select"
+          [ngModel]="sortOption()" (ngModelChange)="sortOption.set($event)">
           <option value="price-asc">Price: low to high</option>
           <option value="price-desc">Price: high to low</option>
         </select>
