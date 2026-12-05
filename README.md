@@ -162,11 +162,10 @@ GitHub Actions runs backend and Angular checks for pull requests targeting `main
 - Confirm the backend health endpoint after each production deployment.
 - Run the manual `Seed ThreadLine Products` workflow only when intentionally synchronizing the sample catalogue.
 
-## Roadmap
+## Future Improvements
 
-- Complete the storefront visual refresh and responsive review.
-- Continue improving catalogue and account experience.
-- Re-enable online payments only after a separate secure end-to-end payment integration and production verification.
+- Integrate online payments only after a separate secure end-to-end payment implementation and production verification.
+- Continue expanding the catalogue and improving the customer shopping experience.
 
 ---
 
