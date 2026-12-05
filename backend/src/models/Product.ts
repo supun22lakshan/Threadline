@@ -56,7 +56,7 @@ const productSchema = new Schema<ProductDocument>(
     images: { type: [imageSchema], default: [] },
     material: { type: String, trim: true, maxlength: 100 },
     fit: { type: String, enum: ['slim', 'regular', 'relaxed', 'oversized'] },
-    isNew: { type: Boolean, default: false },
+    isNewArrival: { type: Boolean, default: false },
     isCustomizable: { type: Boolean, default: false },
     tags: { type: [String], default: [] },
   },
@@ -64,7 +64,7 @@ const productSchema = new Schema<ProductDocument>(
 );
 
 productSchema.index({ category: 1, isFeatured: 1 });
-productSchema.index({ isNew: 1, createdAt: -1 });
+productSchema.index({ isNewArrival: 1, createdAt: -1 });
 productSchema.index({ 'variants.sku': 1 }, { sparse: true });
 
 export const Product = mongoose.model<ProductDocument>('Product', productSchema);
