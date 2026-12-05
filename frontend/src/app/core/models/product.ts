@@ -1,5 +1,32 @@
-/** Aligned with backend src/types/product.ts */
-export type ProductCategory = 'Men' | 'Women' | 'Accessories';
+/** Frontend product contracts aligned with backend/src/types/product.ts */
+export const PRODUCT_CATEGORIES = [
+  'Men', 'Women', 'Accessories',
+  'Oversized Tees', 'Hoodies & Sweatshirts', 'Casual Shirts',
+  'Activewear', 'Streetwear Sets',
+] as const;
+
+export type ProductCategory = typeof PRODUCT_CATEGORIES[number];
+export type ApparelSize = 'S' | 'M' | 'L' | 'XL' | string;
+
+export interface ProductColor {
+  name: string;
+  hex: string;
+  code: string;
+}
+
+export interface ProductVariant {
+  sku: string;
+  color: ProductColor;
+  size: ApparelSize;
+  stock: number;
+  images?: string[];
+}
+
+export interface ProductImage {
+  url: string;
+  alt: string;
+  view: 'front' | 'back' | 'side' | 'detail' | 'lifestyle';
+}
 
 export interface Product {
   _id: string;
@@ -11,19 +38,17 @@ export interface Product {
   imageUrl: string;
   stock: number;
   isFeatured: boolean;
+  colors?: ProductColor[];
+  variants?: ProductVariant[];
+  images?: ProductImage[];
+  material?: string;
+  fit?: 'slim' | 'regular' | 'relaxed' | 'oversized';
+  isNew?: boolean;
+  isCustomizable?: boolean;
+  tags?: string[];
   createdAt?: string;
   updatedAt?: string;
 }
 
-export interface CreateProductDto {
-  title: string;
-  description: string;
-  price: number;
-  category: ProductCategory;
-  sizes: string[];
-  imageUrl: string;
-  stock: number;
-  isFeatured?: boolean;
-}
-
+export type CreateProductDto = Omit<Product, '_id' | 'createdAt' | 'updatedAt'>;
 export type UpdateProductDto = Partial<CreateProductDto>;
