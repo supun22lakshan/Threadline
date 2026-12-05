@@ -1,0 +1,38 @@
+name: Seed ThreadLine Products
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seed-products:
+    name: Seed sample products
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      NODE_ENV: production
+      CLIENT_URL: https://threadline-kappa-three.vercel.app
+      MONGODB_URI: ${{ secrets.THREADLINE_MONGODB_URI }}
+      # The seed script only needs this placeholder to satisfy shared config validation.
+      # It is not used for authentication and is not a production application secret.
+      JWT_SECRET: seed-only-placeholder-secret-for-db-seeding-workflow
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci --include=dev
+
+      - name: Insert missing sample products
+        run: npm run seed
