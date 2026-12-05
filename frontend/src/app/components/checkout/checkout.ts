@@ -21,7 +21,6 @@ export class Checkout {
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly shipToDifferent = signal(false);
-  protected readonly paymentMethod = signal<'card' | 'cod'>('card');
 
   protected readonly form = this.fb.nonNullable.group({
     firstName: ['', Validators.required],
@@ -97,8 +96,12 @@ export class Checkout {
 
     this.paymentService.checkout(payload).subscribe({
       next: (res) => {
-        this.cartService.clearCart();
-        this.paymentService.submitPayHereForm(res.payhere, res.checkoutUrl);
+        try {
+          this.paymentService.submitPayHereForm(res.payhere, res.checkoutUrl);
+        } catch {
+          this.submitting.set(false);
+          this.error.set('Unable to open the payment gateway. Your cart has been kept.');
+        }
       },
       error: (err) => {
         this.submitting.set(false);

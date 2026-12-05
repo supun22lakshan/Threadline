@@ -1,5 +1,3 @@
-import dns from 'dns';
-dns.setServers(['8.8.8.8', '8.8.4.4']); // Forces use of Google DNS
 import app from './app';
 import { env } from './config/env';
 import { connectDatabase } from './config/db';
@@ -7,12 +5,12 @@ import { connectDatabase } from './config/db';
 async function bootstrap(): Promise<void> {
   await connectDatabase();
 
-  app.listen(env.port, () => {
-    console.log(`ThreadLine API running on http://localhost:${env.port}`);
+  app.listen(env.port, '0.0.0.0', () => {
+    console.log(`ThreadLine API listening on port ${env.port}`);
   });
 }
 
-bootstrap().catch((err) => {
-  console.error('Failed to start server:', err);
+bootstrap().catch((error) => {
+  console.error('Failed to start ThreadLine API:', error);
   process.exit(1);
 });

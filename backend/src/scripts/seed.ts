@@ -66,10 +66,17 @@ const seedProducts = [
 
 async function seed(): Promise<void> {
   await connectDatabase();
-  await Product.deleteMany({});
-  await Product.insertMany(seedProducts);
-  console.log(`Seeded ${seedProducts.length} products`);
-  process.exit(0);
+  const result = await Product.bulkWrite(
+    seedProducts.map((product) => ({
+      updateOne: {
+        filter: { title: product.title },
+        update: { $setOnInsert: product },
+        upsert: true,
+      },
+    }))
+  );
+  console.log(`Seed completed. Inserted ${result.upsertedCount} new products; existing products were preserved.`);
+  await Product.db.close();
 }
 
 seed().catch((err) => {

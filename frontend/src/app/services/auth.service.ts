@@ -8,6 +8,13 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface RegisterRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+}
+
 export interface LoginResponse {
   token: string;
   user: {
@@ -19,17 +26,9 @@ export interface LoginResponse {
   };
 }
 
-export interface User {
-  id: string;
-  email: string;
-  role: string;
-  firstName: string;
-  lastName: string;
-}
+export type User = LoginResponse['user'];
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly currentUserSubject = new BehaviorSubject<User | null>(null);
@@ -40,13 +39,19 @@ export class AuthService {
   }
 
   login(credentials: LoginRequest): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, credentials).pipe(
-      tap((response) => {
-        localStorage.setItem('token', response.token);
-        localStorage.setItem('user', JSON.stringify(response.user));
-        this.currentUserSubject.next(response.user);
-      })
-    );
+    return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, credentials)
+      .pipe(tap((response) => this.storeSession(response)));
+  }
+
+  register(details: RegisterRequest): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/register`, details)
+      .pipe(tap((response) => this.storeSession(response)));
+  }
+
+  private storeSession(response: LoginResponse): void {
+    localStorage.setItem('token', response.token);
+    localStorage.setItem('user', JSON.stringify(response.user));
+    this.currentUserSubject.next(response.user);
   }
 
   logout(): void {
@@ -60,7 +65,7 @@ export class AuthService {
   }
 
   isLoggedIn(): boolean {
-    return !!this.currentUserSubject.value;
+    return !!this.currentUserSubject.value && !!this.getToken();
   }
 
   isAdmin(): boolean {
@@ -73,14 +78,17 @@ export class AuthService {
 
   private loadUserFromStorage(): void {
     const userStr = localStorage.getItem('user');
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        this.currentUserSubject.next(user);
-      } catch (e) {
-        console.error('Failed to parse user from storage', e);
-        localStorage.removeItem('user');
-      }
+    const token = localStorage.getItem('token');
+    if (!userStr || !token) {
+      this.logout();
+      return;
+    }
+    try {
+      const user = JSON.parse(userStr) as User;
+      if (!user?.id || !user?.email || !user?.role) throw new Error('Invalid stored session');
+      this.currentUserSubject.next(user);
+    } catch {
+      this.logout();
     }
   }
 }

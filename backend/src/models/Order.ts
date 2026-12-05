@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import type { IOrder, PaymentStatus } from '../types/order';
+import type { IOrder, PaymentStatus, InventoryStatus } from '../types/order';
 
 export interface OrderDocument extends Omit<IOrder, '_id'>, Document {}
 
@@ -40,6 +40,12 @@ const orderSchema = new Schema<OrderDocument>(
     orderId: { type: String, required: true, unique: true },
     items: { type: [orderItemSchema], required: true },
     totalAmount: { type: Number, required: true, min: 0 },
+    inventoryStatus: {
+      type: String,
+      required: true,
+      enum: ['Pending', 'Deducted', 'Insufficient'] satisfies InventoryStatus[],
+      default: 'Pending',
+    },
     paymentStatus: {
       type: String,
       required: true,

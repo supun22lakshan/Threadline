@@ -1,12 +1,7 @@
-
-import dns from 'dns';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { connectDatabase } from '../config/db';
 import { User } from '../models/User';
-
-// Fix DNS resolution for MongoDB Atlas SRV connection
-dns.setServers(['8.8.8.8', '8.8.4.4']);
 
 async function seedAdmin(): Promise<void> {
   try {
@@ -21,26 +16,24 @@ async function seedAdmin(): Promise<void> {
 
     await connectDatabase();
 
-    const hashedPassword = await bcrypt.hash(adminPassword, 12);
-    const existingAdmin = await User.findOne({ email: adminEmail });
-
-    if (existingAdmin) {
-      existingAdmin.password = hashedPassword;
-      existingAdmin.role = 'admin';
-      await existingAdmin.save();
-      console.log('Admin account updated successfully.');
-    } else {
-      await User.create({
-        email: adminEmail,
-        password: hashedPassword,
-        role: 'admin',
-        firstName: 'System',
-        lastName: 'Admin',
-      });
-      console.log('Admin account created successfully.');
+    const existingUser = await User.findOne({ email: adminEmail }).select('_id role');
+    if (existingUser) {
+      if (existingUser.role !== 'admin') {
+        throw new Error('ADMIN_EMAIL is already used by a non-admin account. Choose a dedicated admin email.');
+      }
+      console.log('Admin account already exists; credentials were not changed.');
+      return;
     }
 
-    console.log(`Admin email: ${adminEmail}`);
+    const hashedPassword = await bcrypt.hash(adminPassword, 12);
+    await User.create({
+      email: adminEmail,
+      password: hashedPassword,
+      role: 'admin',
+      firstName: 'Store',
+      lastName: 'Administrator',
+    });
+    console.log('Admin account created successfully.');
   } catch (error) {
     console.error('Error seeding admin:', error);
     process.exitCode = 1;

@@ -56,3 +56,10 @@ export interface CheckoutResponse {
   payhere: PayHereCheckoutPayload;
   checkoutUrl: string;
 }
+
+
+export interface PaymentStatusResponse {
+  orderId: string;
+  paymentStatus: PaymentStatus;
+  inventoryStatus: 'Pending' | 'Deducted' | 'Insufficient';
+}
