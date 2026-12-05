@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ProductService } from '../../services/product.service';
 import { TryOnService, TryOnResponse } from '../../services/try-on.service';
@@ -8,7 +9,7 @@ import type { Product } from '../../core/models/product';
 
 @Component({
   selector: 'app-ai-try-on',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './ai-try-on.html',
   styleUrl: './ai-try-on.css',
 })
@@ -85,14 +86,57 @@ export class AiTryOn implements OnInit {
     this.consent.set(false);
   }
 
-  downloadPreview(): void {
-    const url = this.result()?.previewImageUrl;
-    if (!url) return;
-    const link = document.createElement('a');
-    link.href = url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.download = 'threadline-outfit-preview';
-    link.click();
+  async downloadPreview(): Promise<void> {
+    const preview = this.result();
+    if (preview?.previewImageUrl) {
+      const link = document.createElement('a');
+      link.href = preview.previewImageUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.download = 'threadline-ai-outfit-preview';
+      link.click();
+      return;
+    }
+
+    const photoUrl = this.photoUrl();
+    const garment = this.selectedProduct();
+    if (!photoUrl || !garment) return;
+    try {
+      const loadImage = (src: string): Promise<HTMLImageElement> => new Promise((resolve, reject) => {
+        const image = new Image();
+        image.crossOrigin = 'anonymous';
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('Preview image could not be loaded'));
+        image.src = src;
+      });
+      const [person, outfit] = await Promise.all([loadImage(photoUrl), loadImage(garment.imageUrl)]);
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 720;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Canvas is unavailable');
+      context.fillStyle = '#f8f6f1';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = '#34483d';
+      context.font = 'bold 22px Arial';
+      context.fillText('THREADLINE · DEMO STYLE BOARD', 48, 48);
+      context.drawImage(person, 48, 82, 520, 570);
+      context.drawImage(outfit, 632, 82, 520, 570);
+      context.fillStyle = '#34483d';
+      context.font = '18px Arial';
+      context.fillText('YOUR PHOTO', 48, 690);
+      context.fillText(garment.title.toUpperCase(), 632, 690);
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = 'threadline-demo-style-board.png';
+        link.click();
+        URL.revokeObjectURL(objectUrl);
+      }, 'image/png');
+    } catch {
+      this.error.set('This demo style board could not be downloaded. You can still view the preview on screen.');
+    }
   }
 }
