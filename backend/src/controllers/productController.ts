@@ -31,7 +31,9 @@ function parseProductPayload(value: unknown): CreateProductDto | null {
       !Number.isInteger(stock) || stock < 0 || stock > 100000 ||
       !Array.isArray(sizes) || sizes.length < 1 || sizes.length > 12 ||
       !sizes.every((size) => typeof size === 'string' && size.trim().length > 0 && size.length <= 20) ||
-      (body['isFeatured'] !== undefined && typeof body['isFeatured'] !== 'boolean')) return null;
+      (body['isFeatured'] !== undefined && typeof body['isFeatured'] !== 'boolean') ||
+      (body['isNewArrival'] !== undefined && typeof body['isNewArrival'] !== 'boolean') ||
+      (body['isCustomizable'] !== undefined && typeof body['isCustomizable'] !== 'boolean')) return null;
 
   const colors = body['colors'];
   if (colors !== undefined && (!Array.isArray(colors) || colors.length > 24 ||
@@ -39,6 +41,7 @@ function parseProductPayload(value: unknown): CreateProductDto | null {
         typeof color.name === 'string' && color.name.trim().length > 0 &&
         typeof color.code === 'string' && color.code.trim().length > 0 &&
         typeof color.hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(color.hex)))) return null;
+  if (Array.isArray(colors) && new Set(colors.map((color: { code: string }) => color.code)).size !== colors.length) return null;
 
   const variants = body['variants'];
   if (variants !== undefined && (!Array.isArray(variants) || variants.length > 200 ||
@@ -48,7 +51,15 @@ function parseProductPayload(value: unknown): CreateProductDto | null {
         Number.isInteger(variant.stock) && variant.stock >= 0 && variant.stock <= 100000 &&
         !!variant.color && typeof variant.color === 'object' &&
         typeof variant.color.name === 'string' && typeof variant.color.code === 'string' &&
-        typeof variant.color.hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(variant.color.hex)))) return null;
+        typeof variant.color.hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(variant.color.hex) &&
+        (variant.images === undefined || (Array.isArray(variant.images) && variant.images.length <= 10 && variant.images.every((url: unknown) => isAllowedImageUrl(url)))))) return null;
+  if (Array.isArray(variants)) {
+    if (new Set(variants.map((variant: { sku: string }) => variant.sku)).size !== variants.length) return null;
+    if (variants.some((variant: { size: string; color: { code: string } }) =>
+      !(sizes as string[]).includes(variant.size) ||
+      (Array.isArray(colors) && !colors.some((color: { code: string }) => color.code === variant.color.code)))) return null;
+    if (variants.length && variants.reduce((sum: number, variant: { stock: number }) => sum + variant.stock, 0) !== stock) return null;
+  }
 
   const images = body['images'];
   if (images !== undefined && (!Array.isArray(images) || images.length > 20 ||
