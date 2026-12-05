@@ -1,4 +1,5 @@
 export type PaymentStatus = 'Pending' | 'Paid' | 'Failed';
+export type InventoryStatus = 'Pending' | 'Deducted' | 'Insufficient';
 
 export interface OrderItem {
   productId: string;
@@ -29,6 +30,7 @@ export interface IOrder {
   items: OrderItem[];
   totalAmount: number;
   paymentStatus: PaymentStatus;
+  inventoryStatus: InventoryStatus;
   billingDetails: BillingDetails;
   deliveryDetails: DeliveryDetails;
   createdAt?: Date;
