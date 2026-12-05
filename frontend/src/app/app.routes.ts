@@ -15,16 +15,6 @@ export const routes: Routes = [
     component: Layout,
     children: [
       { path: '', component: ProductCatalog },
-      {
-        path: 'checkout/success',
-        loadComponent: () =>
-          import('./components/checkout-result/checkout-success').then((m) => m.CheckoutSuccess),
-      },
-      {
-        path: 'checkout/cancel',
-        loadComponent: () =>
-          import('./components/checkout-result/checkout-cancel').then((m) => m.CheckoutCancel),
-      },
       { path: 'checkout', component: Checkout },
       { path: 'admin', component: AdminManagement, canActivate: [adminGuard] },
     ],
