@@ -19,6 +19,7 @@
           <div>
             <p class="cart-item-name">{{ item.title }}</p>
             <p class="cart-item-size">Size {{ item.size }}</p>
+            @if (item.variantColor && !item.customization) { <p class="cart-item-size">Color: {{ item.variantColor.name }}</p> }
             @if (item.customization; as custom) {
               <p class="cart-item-size">Color: {{ custom.color.name }} · {{ custom.placement | titlecase }}</p>
               @if (custom.designFileName) { <p class="cart-item-size">Artwork: {{ custom.designFileName }}</p> }
