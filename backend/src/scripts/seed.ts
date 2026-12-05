@@ -1,6 +1,23 @@
 import { connectDatabase } from '../config/db';
 import { Product } from '../models/Product';
 
+
+const forest = { name: 'Forest', hex: '#34483d', code: 'forest' };
+const ivory = { name: 'Ivory', hex: '#e9e4d8', code: 'ivory' };
+const black = { name: 'Black', hex: '#242424', code: 'black' };
+const stone = { name: 'Stone', hex: '#aaa397', code: 'stone' };
+const clay = { name: 'Clay', hex: '#b8785b', code: 'clay' };
+const navy = { name: 'Navy', hex: '#26394b', code: 'navy' };
+
+function makeVariants(prefix: string, colors: typeof forest[], sizes: string[], stockPerVariant: number) {
+  return colors.flatMap((color) => sizes.map((size) => ({
+    sku: `${prefix}-${color.code.toUpperCase()}-${size}`,
+    color,
+    size,
+    stock: stockPerVariant,
+  })));
+}
+
 const seedProducts = [
   {
     title: 'Classic Oxford Shirt',
@@ -61,6 +78,92 @@ const seedProducts = [
     imageUrl: 'https://images.unsplash.com/photo-1548863227-3af567fc3b27?w=900&q=85',
     stock: 50,
     isFeatured: false,
+  },
+
+  {
+    title: 'Oversized Essential Tee',
+    description: 'A heavyweight cotton tee with a relaxed dropped-shoulder silhouette.',
+    price: 3200,
+    category: 'Oversized Tees' as const,
+    sizes: ['S', 'M', 'L', 'XL'],
+    imageUrl: '/assets/products/oversized-tee.svg',
+    stock: 96,
+    isFeatured: true,
+    isNewArrival: true,
+    isCustomizable: true,
+    material: '100% heavyweight cotton',
+    fit: 'oversized' as const,
+    colors: [forest, ivory, black],
+    variants: makeVariants('OT01', [forest, ivory, black], ['S', 'M', 'L', 'XL'], 8),
+    tags: ['streetwear', 'everyday', 'customizable'],
+  },
+  {
+    title: 'Heavyweight Everyday Hoodie',
+    description: 'A premium fleece hoodie with a structured hood and soft brushed interior.',
+    price: 7800,
+    category: 'Hoodies & Sweatshirts' as const,
+    sizes: ['S', 'M', 'L', 'XL'],
+    imageUrl: '/assets/products/hoodie.svg',
+    stock: 72,
+    isFeatured: true,
+    isNewArrival: true,
+    isCustomizable: true,
+    material: 'Cotton fleece blend',
+    fit: 'relaxed' as const,
+    colors: [black, forest, stone],
+    variants: makeVariants('HD01', [black, forest, stone], ['S', 'M', 'L', 'XL'], 6),
+    tags: ['hoodie', 'streetwear', 'customizable'],
+  },
+  {
+    title: 'Relaxed Casual Shirt',
+    description: 'An easy-wearing button-up shirt designed for everyday layering.',
+    price: 5200,
+    category: 'Casual Shirts' as const,
+    sizes: ['S', 'M', 'L', 'XL'],
+    imageUrl: '/assets/products/casual-shirt.svg',
+    stock: 60,
+    isFeatured: false,
+    isNewArrival: true,
+    isCustomizable: true,
+    material: 'Cotton poplin',
+    fit: 'relaxed' as const,
+    colors: [ivory, stone, navy],
+    variants: makeVariants('CS01', [ivory, stone, navy], ['S', 'M', 'L', 'XL'], 5),
+    tags: ['casual', 'smart-casual', 'customizable'],
+  },
+  {
+    title: 'Performance Activewear Set',
+    description: 'A coordinated training set with a flexible feel for everyday movement.',
+    price: 6900,
+    category: 'Activewear' as const,
+    sizes: ['S', 'M', 'L'],
+    imageUrl: '/assets/products/activewear.svg',
+    stock: 36,
+    isFeatured: true,
+    isNewArrival: true,
+    isCustomizable: false,
+    material: 'Recycled performance blend',
+    fit: 'slim' as const,
+    colors: [forest, black],
+    variants: makeVariants('AW01', [forest, black], ['S', 'M', 'L'], 6),
+    tags: ['activewear', 'training', 'performance'],
+  },
+  {
+    title: 'Urban Streetwear Set',
+    description: 'A coordinated relaxed-fit set for a clean modern streetwear look.',
+    price: 8500,
+    category: 'Streetwear Sets' as const,
+    sizes: ['S', 'M', 'L', 'XL'],
+    imageUrl: '/assets/products/streetwear-set.svg',
+    stock: 48,
+    isFeatured: true,
+    isNewArrival: true,
+    isCustomizable: true,
+    material: 'Cotton blend',
+    fit: 'oversized' as const,
+    colors: [clay, black],
+    variants: makeVariants('SS01', [clay, black], ['S', 'M', 'L', 'XL'], 6),
+    tags: ['streetwear', 'matching-set', 'customizable'],
   },
 ];
 
