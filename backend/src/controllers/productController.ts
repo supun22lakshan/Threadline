@@ -44,6 +44,7 @@ function parseProductPayload(value: unknown): CreateProductDto | null {
   if (Array.isArray(colors) && new Set(colors.map((color: { code: string }) => color.code)).size !== colors.length) return null;
 
   const variants = body['variants'];
+  if (Array.isArray(colors) && colors.length > 0 && (!Array.isArray(variants) || variants.length === 0)) return null;
   if (variants !== undefined) {
     if (!Array.isArray(variants) || variants.length > 200) return null;
     const validVariants = variants.every((entry) => {
