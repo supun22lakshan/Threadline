@@ -70,8 +70,10 @@
           <article class="product-card">
             <div class="product-card__image-wrap">
               <span class="product-card__hover-line" aria-hidden="true"></span>
-              <img [src]="product.imageUrl" [alt]="product.title" class="product-card__image"
-                loading="lazy" decoding="async" (error)="handleImageError($event)" />
+              <a [routerLink]="['/products', product._id]" [attr.aria-label]="'View ' + product.title">
+                <img [src]="product.imageUrl" [alt]="product.title" class="product-card__image"
+                  loading="lazy" decoding="async" (error)="handleImageError($event)" />
+              </a>
 
               @if (product.stock === 0) { <span class="product-card__badge">Sold out</span> }
               @if (product.isNewArrival) { <span class="product-card__badge product-card__badge--new">New</span> }
@@ -110,7 +112,7 @@
             </div>
 
             <div class="product-card__info">
-              <h3 class="product-card__title">{{ product.title }}</h3>
+              <h3 class="product-card__title"><a [routerLink]="['/products', product._id]">{{ product.title }}</a></h3>
               <p class="product-card__price">Rs {{ product.price | number }}</p>
               <p class="product-card__meta">{{ sizesLabel(product) }}</p>
               @if (availableColors(product).length) {
