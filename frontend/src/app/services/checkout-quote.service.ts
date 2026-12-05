@@ -16,6 +16,8 @@ export interface CheckoutQuote {
     quantity: number;
     size: string;
     colorCode: string | null;
+    color: { name: string; hex: string; code: string } | null;
+    notes: string | null;
     designAssetId: string | null;
     placement: 'front' | 'back' | null;
     variantSku: string | null;
@@ -49,6 +51,8 @@ export class CheckoutQuoteService {
         quantity: item.quantity,
         size: item.size,
         colorCode: item.customization?.color.code ?? item.variantColor?.code,
+        color: item.customization?.color ?? item.variantColor,
+        notes: item.customization?.notes,
         variantSku: item.variantSku,
         designAssetId: item.customization?.designAssetId,
         placement: item.customization?.placement,
