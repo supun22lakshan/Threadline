@@ -29,12 +29,12 @@
         <span>I consent to process this photo for the outfit preview. If an external provider is configured, the photo will be sent to that provider for processing.</span>
       </label>
 
-      <button type="button" class="tryon-primary" [disabled]="loading()" (click)="generatePreview()">
+      <button type="button" class="tryon-primary" [disabled]="loading() || !photoUrl() || !selectedProduct() || !consent() || !isSignedIn" (click)="generatePreview()">
         {{ loading() ? 'Preparing preview…' : 'Preview this outfit' }}
       </button>
       @if (error()) { <p class="tryon-error" role="alert">{{ error() }}</p> }
       @if (!isSignedIn) { <a routerLink="/login" class="tryon-signin">Sign in to use outfit preview</a> }
-      <p class="tryon-privacy">ThreadLine does not permanently store your uploaded try-on photo. Avoid uploading sensitive or private images.</p>
+      <p class="tryon-privacy">Your photo is processed only when you request a preview and is not permanently stored by ThreadLine. A real garment-on-photo result requires the external virtual try-on provider to be configured. Avoid uploading sensitive or private images.</p>
     </div>
 
     <div class="tryon-result">
@@ -53,7 +53,7 @@
             <figure><img [src]="photoUrl()" alt="Original uploaded photo"/><figcaption>Your photo</figcaption></figure>
             <figure><img [src]="selectedProduct()?.imageUrl" [alt]="selectedProduct()?.title ?? 'Selected garment'"/><figcaption>Selected garment</figcaption></figure>
           </div>
-          <span class="tryon-mode">DEMO SIMULATION</span>
+          <span class="tryon-mode">DEMO ONLY · NOT AI-GENERATED</span>
           <button type="button" class="tryon-secondary" (click)="downloadPreview()">Download demo style board</button>
         }
         <p class="tryon-result-note">{{ preview.message }}</p>

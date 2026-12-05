@@ -32,7 +32,7 @@ export class HttpTryOnProvider implements TryOnProvider {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.apiKey}` },
       body: JSON.stringify(input),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(90000),
       redirect: 'error',
     });
     if (!response.ok) throw new Error(`Try-on provider returned HTTP ${response.status}`);

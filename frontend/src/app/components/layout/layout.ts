@@ -28,8 +28,16 @@ export class Layout {
     this.cartOpen.set(false);
   }
 
+  navigateNewArrivals(): void {
+    this.router.navigate(['/'], { queryParams: { category: null, tab: 'new' } }).then(() => this.scrollToCollection());
+  }
+
   navigateCategory(category: string): void {
-    this.router.navigate(['/'], { queryParams: { category } });
+    this.router.navigate(['/'], { queryParams: { category, tab: null } }).then(() => this.scrollToCollection());
+  }
+
+  private scrollToCollection(): void {
+    document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   logout(): void {

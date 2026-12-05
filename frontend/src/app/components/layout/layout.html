@@ -8,7 +8,7 @@
       <a routerLink="/" class="tl-logo" aria-label="ThreadLine home">ThreadLine</a>
 
       <nav class="tl-nav-desktop" aria-label="Main navigation">
-        <a routerLink="/" routerLinkActive="nav-link-active" [routerLinkActiveOptions]="{ exact: true }" class="nav-link">New arrivals</a>
+        <button type="button" (click)="navigateNewArrivals()" class="nav-link">New arrivals</button>
         <button type="button" (click)="navigateCategory('Women')" class="nav-link">Women</button>
         <button type="button" (click)="navigateCategory('Men')" class="nav-link">Men</button>
         <button type="button" (click)="navigateCategory('Accessories')" class="nav-link">Accessories</button>
@@ -44,7 +44,7 @@
     </div>
 
     <nav class="tl-mobile-nav" aria-label="Shop categories">
-      <a routerLink="/" routerLinkActive="nav-link-active" [routerLinkActiveOptions]="{ exact: true }">New</a>
+      <button type="button" (click)="navigateNewArrivals()">New</button>
       <button type="button" (click)="navigateCategory('Women')">Women</button>
       <button type="button" (click)="navigateCategory('Men')">Men</button>
       <button type="button" (click)="navigateCategory('Accessories')">Accessories</button>
