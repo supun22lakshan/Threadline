@@ -94,7 +94,7 @@ export async function reverseRefundedOrderPoints(userId: string, orderId: string
         userId,
         orderId,
         type: 'refund-reversal',
-        points: Math.max(1, points),
+        points: earned.points,
         description: `Points reversed for refunded order ${orderId}`,
         idempotencyKey: key,
       }], { session });
